@@ -114,6 +114,10 @@ async def stream_openai(
         "frequency_penalty": modifiers["frequency_penalty"],
         "max_tokens": modifiers["max_tokens"]
     }
+    if "generativelanguage.googleapis.com" in url:
+        # Gemini's OpenAI-compat endpoint rejects these fields with HTTP 400
+        payload.pop("presence_penalty", None)
+        payload.pop("frequency_penalty", None)
 
     session = get_session()
     try:

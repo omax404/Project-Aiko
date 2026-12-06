@@ -56,6 +56,7 @@ from core.api.routes import (
     handle_purge, handle_update_settings, handle_reload_settings, handle_get_settings,
     handle_upload, handle_project_structure, handle_latex_render,
     handle_latex_image, handle_create_session, handle_export_memories,
+    handle_web_read, handle_web_links,
     handle_webrtc_offer, handle_local_token, handle_bot_token, handle_private_upload,
     handle_mobile_pair_code, handle_mobile_pair_exchange,
     handle_private_tts_audio, handle_email_send,
@@ -418,6 +419,8 @@ def build_hub_app() -> web.Application:
     app.router.add_get('/api/project', handle_project_structure)
     app.router.add_post('/api/latex/render', handle_latex_render)
     app.router.add_get('/api/latex/image/{filename}', handle_latex_image)
+    app.router.add_post('/api/web/read', handle_web_read)
+    app.router.add_post('/api/web/links', handle_web_links)
     app.router.add_get('/api/memory/export', handle_export_memories)
     app.router.add_get('/api/cards', handle_get_cards)
     app.router.add_post('/api/cards/mint', handle_mint_card)

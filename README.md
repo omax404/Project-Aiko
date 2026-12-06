@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-C9A8D9.svg)](LICENSE)
 [![Python 3.10 - 3.12](https://img.shields.io/badge/Python-3.10--3.12-2A1B30.svg)](https://python.org)
-[![Architecture: Tier-0](https://img.shields.io/badge/Architecture-Tier--0_Production_Grade-C9A8D9.svg)](#-zero-trust-security--tier-0-architecture)
+[![Status: Beta](https://img.shields.io/badge/Status-Beta-C9A8D9.svg)](#-module-maturity)
 [![Tests: 98 backend + 12 frontend](https://img.shields.io/badge/Tests-98_backend_%2B_12_frontend-blue.svg)](#-testing--verification)
 [![Last Commit](https://img.shields.io/github/last-commit/omax404/Project-Aiko?color=C9A8D9)](https://github.com/omax404/Project-Aiko)
 [![Repo Size](https://img.shields.io/github/repo-size/omax404/Project-Aiko?color=C9A8D9)](https://github.com/omax404/Project-Aiko)
@@ -67,6 +67,27 @@ python launch.py
 > **On dependencies:** `requirements.in` defines source manifests, locked into `requirements.lock` with full transitive pins and SHA-256 hashes for reproducible, verified builds. To install with hash verification: `pip install --require-hashes -r requirements.lock`. Development tooling (`pytest`, `pytest-cov`, `pytest-asyncio`, `ruff`, `mypy`, `pre-commit`) lives in the `dev` extra: `pip install -e ".[dev]"`.
 
 This starts the Neural Hub (port 8000), connects configured satellites (Discord/Telegram/Twitch), and opens the native Tauri desktop overlay.
+
+---
+
+## 🧭 Module Maturity
+
+Aiko is a large multi-part project. This table is the maintainer's honest self-assessment so you know what to rely on today.
+
+| Module | Status | Notes |
+|---|---|---|
+| Neural Hub (chat, memory, emotion engine) | **Stable** | Covered by the backend test suite; the most-used path. |
+| Web UI (React dashboard, Live2D avatar) | **Stable** | Works in any browser at the dev-server port. |
+| LLM providers (Ollama, OpenRouter, Gemini, OpenAI, Anthropic, custom) | **Beta** | Gemini's OpenAI-compatible endpoint is supported; provider quirks still surface occasionally. |
+| Voice (Pocket-TTS, Moonshine ASR) | **Beta** | CPU-friendly; quality depends on your voice assets. |
+| Tauri native desktop overlay | **Beta** | The native window may fail to appear on some Windows setups; use the browser UI as a fallback. |
+| Watch Together (reacts to what's on screen) | **Experimental** | New. Screen-only, uses a vision-capable model, rate-limited to about one comment a minute. |
+| Discord / Telegram / Twitch satellites | **Beta** | Need your own tokens; limited test coverage. |
+| Android companion (Kotlin, WebRTC state sync) | **Experimental** | Early; expect rough edges. |
+| GameBridge (RCON / game control) | **Experimental** | Use with care. |
+| PC agency tools (MCP bridge, UIA control) | **Beta** | Human-in-the-loop approval gate is on by default; review each action. |
+
+> Test coverage is currently modest (about 27% line coverage at the last audit). Contributions that add tests are especially welcome.
 
 **To run or build the desktop UI separately:**
 ```bash
@@ -276,6 +297,7 @@ Contributions are welcomed with open arms! Please review [CONTRIBUTING.md](CONTR
 ## 📄 License
 
 Distributed under the **[MIT License](LICENSE)**. Created by the **Project Aiko Team**.
+Third-party assets (Live2D Cubism, the `vivian` model, voice presets) keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <div align="center">
 

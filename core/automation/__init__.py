@@ -1,11 +1,11 @@
 """core/automation package
 PC automation, Model Context Protocol (MCP) tooling, startup supervision, and task orchestration.
 """
-from core.pc_manager import PCManager, pc_manager
-from core.mcp_bridge import mcp_bridge
-from core.startup_manager import startup_manager
-from core.message_queue import MessageQueue
-from core.orchestrator import orchestrator
+from core.automation.pc_manager import PCManager, pc_manager
+from core.automation.mcp_bridge import mcp_bridge
+from core.automation.startup_manager import startup_manager
+from core.automation.message_queue import MessageQueue
+from core.automation.orchestrator import orchestrator
 
 __all__ = [
     "PCManager",
@@ -13,5 +13,5 @@ __all__ = [
     "mcp_bridge",
     "startup_manager",
     "MessageQueue",
-    "orchestrator"
+    "orchestrator",
 ]

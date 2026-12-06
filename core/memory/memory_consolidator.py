@@ -12,7 +12,8 @@ from core.config_manager import config
 
 logger = logging.getLogger("MemoryConsolidator")
 
-PROFILE_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "master_profile.json")
+from core.paths import DATA_DIR as _CORE_DATA_DIR
+PROFILE_FILE = str(_CORE_DATA_DIR / "master_profile.json")
 
 class MemoryConsolidator:
     def __init__(self):

@@ -90,7 +90,8 @@ class EmotionEngine:
         """Update resting-state baselines based on relationship score in master_profile.json."""
         try:
             # Robust path logic relative to core/
-            profile_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "master_profile.json")
+            from core.paths import DATA_DIR
+            profile_path = str(DATA_DIR / "master_profile.json")
             if os.path.exists(profile_path):
                 with open(profile_path, "r") as f:
                     data = json.load(f)

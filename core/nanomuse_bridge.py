@@ -472,7 +472,8 @@ nanomuse_bridge = NanoMuseBridge()
 
 def _admin_only(request):
     """These routes can reconfigure an outside connection: desktop administrator only."""
-    user = request.get("user") or {}
+    from core.api.auth import get_request_user
+    user = get_request_user(request)
     if user.get("is_admin") is not True:
         return web.json_response({"error": "Forbidden - desktop administrator access required"}, status=403)
     return None

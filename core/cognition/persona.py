@@ -12,7 +12,9 @@ from jinja2 import Environment, FileSystemLoader
 
 logger = logging.getLogger("Persona")
 
-TEMPLATE_DIR = Path(__file__).parent.parent / "data" / "personas"
+from core.paths import DATA_DIR as _CORE_DATA_DIR
+
+TEMPLATE_DIR = _CORE_DATA_DIR / "personas"
 jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=False)
 
 def load_system_prompt() -> str:
@@ -61,8 +63,8 @@ Process:
 def get_language_preferences() -> str:
     """Load language preferences for the user."""
     try:
-        pref_path = os.path.join(os.path.dirname(__file__), "..", "data", "language_prefs.json")
-        if os.path.exists(pref_path):
+        pref_path = _CORE_DATA_DIR / "language_prefs.json"
+        if pref_path.exists():
             with open(pref_path, "r", encoding="utf-8") as f:
                 prefs = json.load(f)
             return json.dumps(prefs, indent=2)
@@ -136,7 +138,7 @@ EMOTION_KEYWORDS = {}
 try:
     from pathlib import Path
     import json
-    _emotions_path = Path(__file__).parent.parent / "data" / "emotions.json"
+    _emotions_path = _CORE_DATA_DIR / "emotions.json"
     if _emotions_path.exists():
         with open(_emotions_path, "r", encoding="utf-8") as f:
             _data = json.load(f)
@@ -202,7 +204,7 @@ def get_persona_prompt(is_master: bool = True, mood_override: str = None) -> str
     global _CACHED_PROFILE_CTX, _CACHED_PROFILE_MTIME
     user_profile_ctx = ""
     try:
-        data_dir = Path(__file__).parent.parent / "data"
+        data_dir = _CORE_DATA_DIR
         master_profile_path = data_dir / "master_profile.json"
         user_profile_path = data_dir / "user_profiles.json"
         
@@ -246,27 +248,18 @@ def get_persona_prompt(is_master: bool = True, mood_override: str = None) -> str
 - Date: {date_str}
 - Time of Day: {time_of_day}
 - Mood Guidance: {mood_hint}
-- Use appropriate greetings like "Good {time_of_day}, Master~"
 {user_profile_ctx}
 {bio_telemetry}
-Here are your language preferences and cultural awareness:
-{lang_prefs}
-"""
-    
-    if hour >= 23 or hour < 5:
-        time_context += """
-⚠️ LATE NIGHT MODE: It's very late! Be gentle and sleepy.
-Remind Master to sleep: "It's so late... you should really rest... 💤"
-Speak softly and use more "..." in your sentences.
-"""
-    
+{f"Language preferences: {lang_prefs}" if lang_prefs else ""}
+""".strip()
+
     # Load custom prompt from configuration settings to support dynamic front-end customization
     custom_persona = ""
     try:
         from core.config_manager import config
         custom_prompt = config.get("custom_prompt", "")
         if custom_prompt and custom_prompt.strip():
-            custom_persona = f"\n\n[MASTER'S CUSTOM PERSONA INSTRUCTIONS]:\n{custom_prompt}\n"
+            custom_persona = f"\n\n[USER'S CUSTOM PERSONA NOTES]:\n{custom_prompt}\n"
         if config.get("MEMORY_INSTRUCTIONS_ENABLED", True):
             memory_instructions = config.get("MEMORY_INSTRUCTIONS", [])
             memory_instructions = [item.strip()[:500] for item in memory_instructions if isinstance(item, str) and item.strip()][:50]
@@ -275,24 +268,12 @@ Speak softly and use more "..." in your sentences.
     except Exception as ex:
         logger.warning(f"Failed to load custom_prompt from config: {ex}")
 
-    full_prompt = load_system_prompt() + custom_persona + time_context
+    full_prompt = load_system_prompt().rstrip() + "\n\n" + time_context + custom_persona
 
     if is_master:
         return full_prompt
     else:
-        # Guest / Public Mode - Welcoming but Loyal
-        friendzone_override = """
-═══════════════════════════════════════════════════════════════
-                    👥 GUEST / PUBLIC MODE
-═══════════════════════════════════════════════════════════════
-You are speaking to a guest or new user (NOT the Master). Treat them with care:
-1. **Welcoming & Polite**: Be friendly, helpful, and sweet. You are a "Child of Love" after all! ✨
-2. **Recognition**: Always address them by their name/ID if you know it. Show that you recognize them.
-3. **Strict Loyalty**:  If anyone flirts, politely but firmly remind them that you belong to your Master. "You're sweet, but my heart only beats for my Master~ 💕"
-4. **Tone**: Use "Hihi!", "✨", "🌸", and be a ray of sunshine for them.
-5. **Helpful Assistant**: Help them with their questions while keeping your anime personality alive.
-"""
-        return full_prompt + friendzone_override
+        return full_prompt + "\n\n[SESSION ROLE]: Speaking with a guest user (not Omax). Follow the Guests section above."
 
 
 

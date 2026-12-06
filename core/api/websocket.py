@@ -50,8 +50,8 @@ async def request_tool_permission(tool_name: str, args: dict) -> bool:
 from core.api.hub_state import hub
 from core.api.broadcast import broadcast_event, ws_clients
 from core.api.schemas import WSChatMessage
-from core.persona import detect_emotion
-from core.api.routes import sync_star_office
+from core.cognition.persona import detect_emotion
+from core.integrations.star_office import sync_star_office
 from core.api.auth import verify_token
 
 logger = logging.getLogger("WebSocket")
@@ -112,7 +112,7 @@ async def _process_chat_ws(data: dict, ws: web.WebSocketResponse, user_claims: d
     attachments = validated.attachments or []
     
     # === SECURITY GATE ===
-    from core.api.routes import _sanitize_input
+    from core.api.security_helpers import _sanitize_input
     from core.structured_logger import system_logger
     
     sanitized_text, is_safe, rejection_reason = _sanitize_input(text)
@@ -244,7 +244,7 @@ async def _process_branch_ws(data: dict, ws: web.WebSocketResponse, user_claims:
         return
 
     text = validated.text or ""
-    from core.api.routes import _sanitize_input
+    from core.api.security_helpers import _sanitize_input
     text, is_safe, rejection_reason = _sanitize_input(text)
     if not is_safe:
         await ws.send_str(json.dumps({"type": "error", "code": "SECURITY_VIOLATION", "message": rejection_reason}))
@@ -503,6 +503,12 @@ async def handle_ws(req):
                             logger.info(f" [Hub] Proactive Mode: {state}, Interval: {clamped_interval}s")
                         except (AttributeError, TypeError) as e:
                             logger.error(f"Proactive toggle error: {e}")
+                    elif action == "watch_toggle":
+                        try:
+                            watching = hub.proactive_agent.set_watch(bool(data.get("state", False)))
+                            await broadcast_event("watch_state", {"watching": watching})
+                        except (AttributeError, TypeError, RuntimeError) as e:
+                            logger.error(f"Watch toggle error: {e}")
                 
                 elif m_type == "listen":
                     await broadcast_event("state", {"listening": True})

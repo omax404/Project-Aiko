@@ -15,7 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 logger = logging.getLogger("Startup")
-BASE = Path(__file__).parent.parent
+from core.paths import PROJECT_ROOT as BASE
 
 # Load .env tokens on module import so they're available throughout
 load_dotenv(BASE / ".env")

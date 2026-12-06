@@ -9,7 +9,7 @@ from typing import List, Dict, Optional
 
 logger = logging.getLogger("AmbientVision")
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+from core.paths import DATA_DIR
 DB_PATH = DATA_DIR / "peripheral_memory.db"
 
 BLACKLIST_TITLES = {"1password", "bitwarden", "keepass", "incognito", "inprivate", "lock screen", "credit card"}

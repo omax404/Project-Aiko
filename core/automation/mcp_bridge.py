@@ -27,7 +27,7 @@ logger = logging.getLogger("MCPBridge")
 # ── Safety: restrict file tools to the app sandbox only ─────────────────────
 # SECURITY: Do NOT add Path.home() or any broad directory.
 # Granting home() exposes .ssh/id_rsa, .aws/credentials, browser databases, etc.
-_APP_BASE = Path(__file__).parent.parent  # project root
+from core.paths import PROJECT_ROOT as _APP_BASE
 PYTHON_PATH = sys.executable  # Use the same Python running Aiko
 ALLOWED_ROOTS = [
     _APP_BASE / "data" / "sandbox",
@@ -251,7 +251,7 @@ class MCPBridge:
         """List open window titles or controls within a specific window."""
         if platform.system() != "Windows":
             return "[UIA ERROR] UI Automation is only supported on Windows."
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 from pywinauto import Desktop
@@ -291,7 +291,7 @@ class MCPBridge:
         """Click a control by name or AutomationID in a specific window."""
         if platform.system() != "Windows":
             return "[UIA ERROR] UI Automation is only supported on Windows."
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 from pywinauto import Desktop
@@ -336,7 +336,7 @@ class MCPBridge:
         """Type text into a control by name or AutomationID in a specific window."""
         if platform.system() != "Windows":
             return "[UIA ERROR] UI Automation is only supported on Windows."
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 from pywinauto import Desktop

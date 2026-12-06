@@ -57,8 +57,8 @@ MEMORY_TEMPLATES = {
 class CardManager:
     def __init__(self, storage_path: Optional[Path] = None):
         if storage_path is None:
-            base = Path(__file__).parent.parent
-            storage_path = base / "data" / "cards.json"
+            from core.paths import DATA_DIR
+            storage_path = DATA_DIR / "cards.json"
         self.storage_path = Path(storage_path)
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
         self.data: Dict[str, Any] = {"cards": [], "showcase_id": None}

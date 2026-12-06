@@ -10,6 +10,8 @@ export function NeuralControlPanel() {
     chemicals,
     manualOverrideEnabled,
     visionStreamActive,
+    watchActive,
+    toggleWatchMode,
     updateChemicals,
     updateIntensityScalers,
     setManualOverrideEnabled,
@@ -26,6 +28,8 @@ export function NeuralControlPanel() {
     chemicals: s.chemicals,
     manualOverrideEnabled: s.manualOverrideEnabled,
     visionStreamActive: s.visionStreamActive,
+    watchActive: s.watchActive,
+    toggleWatchMode: s.toggleWatchMode,
     updateChemicals: s.updateChemicals,
     updateIntensityScalers: s.updateIntensityScalers,
     setManualOverrideEnabled: s.setManualOverrideEnabled,
@@ -118,6 +122,33 @@ export function NeuralControlPanel() {
             className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-all duration-200 ${
               visionStreamActive 
                 ? 'translate-x-4 bg-[var(--accent)]' 
+                : 'bg-[#5a5248]'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Watch Together Toggle */}
+      <div className="flex items-center justify-between bg-black/20 border border-white/[0.03] rounded-lg p-3">
+        <div className="flex items-center gap-2">
+          <Eye size={14} className="text-[#9a8f7e]" />
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[12px] font-medium text-[#f0ebe3]">Watch Together</span>
+            <span className="text-[11px] text-[#5a5248]">Reacts to scene changes (~1/min)</span>
+          </div>
+        </div>
+        <button
+          onClick={() => toggleWatchMode(!watchActive)}
+          className={`relative w-9 h-5 rounded-full transition-all duration-200 border ${
+            watchActive
+              ? 'bg-[var(--accent)]/25 border-[var(--accent)]/50'
+              : 'bg-white/5 border-white/10'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-all duration-200 ${
+              watchActive
+                ? 'translate-x-4 bg-[var(--accent)]'
                 : 'bg-[#5a5248]'
             }`}
           />

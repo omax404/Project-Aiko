@@ -75,6 +75,7 @@ export interface NeuralState extends IntensityScalers {
   // Project & System State
   projectStructure: any[];
   visionStreamActive: boolean;
+  watchActive: boolean;
   apiConfig: ApiConfig;
   bridgeStatus: BridgeStatus;
   pendingToolRequest: null | { requestId: string; toolName: string; args: any };
@@ -85,11 +86,11 @@ export interface NeuralState extends IntensityScalers {
   customBackground: string | null;
   dynamicsIntensity: number;
   showAnimatedAssets: boolean;
-  layoutMode: 'cinematic' | 'classic';
+  layoutMode: 'cinematic' | 'classic' | 'study';
 
   // Actions
   toggleSidebar: () => void;
-  setLayoutMode: (mode: 'cinematic' | 'classic') => void;
+  setLayoutMode: (mode: 'cinematic' | 'classic' | 'study') => void;
   setThemeColor: (color: string) => void;
   setCustomBackground: (bg: string | null) => void;
   updateSettings: (settings: Partial<NeuralState>) => void;
@@ -123,4 +124,5 @@ export interface NeuralState extends IntensityScalers {
   updateIntensityScalers: (scalers: Partial<IntensityScalers>) => void;
   setManualOverrideEnabled: (enabled: boolean) => void;
   toggleVisionStream: (active: boolean) => void;
+  toggleWatchMode: (active: boolean) => void;
 }

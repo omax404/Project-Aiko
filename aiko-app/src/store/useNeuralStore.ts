@@ -473,6 +473,7 @@ export const useNeuralStore = create<NeuralState>()(
       streamingId: null,
       streamingSessionId: null,
       visionStreamActive: false,
+      watchActive: false,
       bridgeStatus: {
         status: 'disconnected',
         latency: 0,
@@ -881,6 +882,19 @@ export const useNeuralStore = create<NeuralState>()(
         const lastUserMsg = [...get().messages].reverse().find((m: Message) => m.role === 'user');
         if (lastUserMsg) {
           get().sendMessage(lastUserMsg.content);
+        }
+      },
+
+      toggleWatchMode: (active) => {
+        set({ watchActive: active });
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(
+            JSON.stringify({
+              type: 'system',
+              action: 'watch_toggle',
+              state: active,
+            })
+          );
         }
       },
 

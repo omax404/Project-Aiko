@@ -31,8 +31,7 @@ import hashlib
 logger = logging.getLogger("UnifiedMemory")
 
 # Memory paths
-BASE_DIR = Path(__file__).parent.parent
-DATA_DIR = BASE_DIR / "data"
+from core.paths import PROJECT_ROOT as BASE_DIR, DATA_DIR
 MEMORY_FILE = DATA_DIR / "unified_memory.json"
 THOUGHTS_DIR = DATA_DIR / "thoughts"
 FILE_LINKS_DIR = DATA_DIR / "file_links"
@@ -438,7 +437,7 @@ class UnifiedMemoryManager:
         if self._write_behind_task is None or self._write_behind_task.done():
             async def _debounced_writer():
                 try:
-                    await asyncio.sleep(0.08)
+                    await asyncio.sleep(2.0)  # coalesce bursts; flush_async() still persists on shutdown
                     await asyncio.to_thread(self.save)
                 except asyncio.CancelledError:
                     await asyncio.to_thread(self.save)
@@ -553,7 +552,7 @@ class UnifiedMemoryManager:
             if history_snapshot is not None:
                 _write_atomic(
                     self.history_file,
-                    json.dumps(history_snapshot, indent=2, ensure_ascii=False)
+                    json.dumps(history_snapshot, ensure_ascii=False)
                 )
             if profiles_snapshot is not None:
                 _write_atomic(

@@ -47,9 +47,8 @@ def _warmup_tts() -> None:
 
         # Voice selection: try cloning first, fall back to built-in
         # Resolve assets directory relative to core/ folder
-        core_dir = os.path.dirname(os.path.abspath(__file__))
-        base_dir = os.path.dirname(core_dir)
-        assets_dir = os.path.join(base_dir, "assets")
+        from core.paths import ASSETS_DIR
+        assets_dir = str(ASSETS_DIR)
 
         clone_path = None
         # Priority 1: Yuki samples

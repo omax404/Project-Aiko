@@ -13,6 +13,33 @@ export default defineConfig(async () => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("react-syntax-highlighter") || id.includes("refractor") || id.includes("prismjs")) {
+            return "vendor-highlight";
+          }
+          if (id.includes("katex") || id.includes("remark-") || id.includes("rehype-") || id.includes("react-markdown") || id.includes("micromark") || id.includes("mdast") || id.includes("hast")) {
+            return "vendor-markdown-math";
+          }
+          if (id.includes("framer-motion")) {
+            return "vendor-motion";
+          }
+          if (id.includes("@tauri-apps")) {
+            return "vendor-tauri";
+          }
+          if (id.includes("lucide-react")) {
+            return "vendor-icons";
+          }
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/") || id.includes("zustand") || id.includes("zod")) {
+            return "vendor-react";
+          }
+        },
+      },
+    },
+  },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1422,

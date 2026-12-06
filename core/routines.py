@@ -164,7 +164,8 @@ routines = RoutineScheduler()
 # --- REST handlers (desktop administrator only) -------------------------------
 
 def _admin_only(request):
-    user = request.get("user") or {}
+    from core.api.auth import get_request_user
+    user = get_request_user(request)
     if user.get("is_admin") is not True:
         return web.json_response({"error": "Desktop administrator access required"}, status=403)
     return None

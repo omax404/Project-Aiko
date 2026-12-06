@@ -1,4 +1,4 @@
-import { Window, getCurrentWindow } from '@tauri-apps/api/window';
+import { Window, getCurrentWindow, invoke, isTauri } from '../../utils/tauriBridge';
 import { ChevronDown, ExternalLink, Heart, SlidersHorizontal } from 'lucide-react';
 import { Live2DAvatar } from '../Live2DAvatar';
 import { NeuralControlPanel } from '../NeuralControlPanel';
@@ -88,8 +88,7 @@ export function DashboardStats({
             type="button"
             onClick={async () => {
               try {
-                if (typeof window !== 'undefined' && !!(window as any).__TAURI__) {
-                  const { invoke } = await import('@tauri-apps/api/core');
+                if (isTauri) {
                   await invoke('switch_to_mascot');
                   return;
                 }

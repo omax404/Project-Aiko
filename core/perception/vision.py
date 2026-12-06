@@ -22,7 +22,7 @@ try:
 except Exception:
     np = None
 from core.utils import retry
-from .config_manager import config
+from core.config_manager import config
 
 logger = logging.getLogger("Vision")
 
@@ -68,7 +68,7 @@ class VisionEngine:
 
     def _capture_sync(self) -> Union[Image.Image, str, None]:
         """Synchronous screen capture using DXCAM (DXGI/DirectX) or PyAutoGUI fallback."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         
         try:
             with use_interactive_desktop():
@@ -441,7 +441,7 @@ class VisionEngine:
                         {
                             "role": "user",
                             "content": [
-                                {"type": "text", "text": "Describe what windows, apps, code, or content are visible on this computer screen in 1-2 sentences."},
+                                {"type": "text", "text": getattr(self, "scene_prompt", None) or "Describe what windows, apps, code, or content are visible on this computer screen in 1-2 sentences."},
                                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_str}"}}
                             ]
                         }
@@ -451,7 +451,9 @@ class VisionEngine:
                 from core.utils import verify_connection_safety
                 verify_connection_safety(url)
                 def _req():
-                    resp = requests.post(url, json=payload, timeout=30)
+                    _key = config.get("GEMINI_API_KEY") or config.get("API_KEY") or ""
+                    _headers = {"Authorization": f"Bearer {_key}"} if _key and "generativelanguage.googleapis.com" in url else {}
+                    resp = requests.post(url, json=payload, headers=_headers, timeout=30)
                     resp.raise_for_status()
                     return resp.json()["choices"][0]["message"]["content"]
             else:

@@ -27,6 +27,7 @@ SUPPORTED_TOOL_TAGS = (
     "WALLPAPER", "LATEX", "GAME", "EXEC", "ARGS", "MCP", "BIO_REGISTER",
     "MUSIC", "EMAIL_SEND", "EMAIL_INBOX", "IMAGE", "GIF", "RECALL",
     "VTS_BG", "WEATHER", "LETTER", "NOTE", "READ", "WRITE", "REFLECTIVE_STATE",
+    "READ_URL", "CRAWL_LINKS",
 )
 CLEANABLE_TOOL_TAGS_RE = re.compile(
     r"\[(?:" + "|".join(SUPPORTED_TOOL_TAGS) + r")\b[^\]]*\]",
@@ -52,6 +53,8 @@ BIO_REGISTER_PATTERN = re.compile(r'\[BIO_REGISTER\]', re.IGNORECASE)
 EMAIL_SEND_PATTERN = re.compile(r'\[EMAIL_SEND\s*:\s*([^|\]]+?)\s*\|\s*([^|\]]+?)\s*\|\s*(.*?)\]', re.IGNORECASE | re.DOTALL)
 EMAIL_INBOX_PATTERN = re.compile(r'\[EMAIL_INBOX\]', re.IGNORECASE)
 IMAGE_PATTERN = re.compile(r'\[IMAGE\s*:\s*(.*?)\]', re.IGNORECASE | re.DOTALL)
+READ_URL_PATTERN = re.compile(r'\[READ_URL\s*:\s*(.*?)\]', re.IGNORECASE)
+CRAWL_LINKS_PATTERN = re.compile(r'\[CRAWL_LINKS\s*:\s*(.*?)\]', re.IGNORECASE)
 
 # Bounded audit log of tool actions for the Safe Actions Log & Undo UI
 import time as _time
@@ -164,6 +167,8 @@ class AgentExecutor:
             "EMAIL_SEND": self._handle_email_send,
             "EMAIL_INBOX": self._handle_email_inbox,
             "IMAGE": self._handle_image,
+            "READ_URL": self._handle_read_url,
+            "CRAWL_LINKS": self._handle_crawl_links,
         }
 
     @staticmethod
@@ -240,6 +245,34 @@ class AgentExecutor:
                         "required": ["query"]
                     }
                 }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "read_url",
+                    "description": "Fetch clean Markdown content from a public web page using Deepcrawl.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "url": {"type": "string", "description": "Public HTTP/HTTPS URL to read"}
+                        },
+                        "required": ["url"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "extract_links",
+                    "description": "Map internal and subpage links of a public website using Deepcrawl.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "url": {"type": "string", "description": "Public HTTP/HTTPS URL to extract links from"}
+                        },
+                        "required": ["url"]
+                    }
+                }
             }
         ]
 
@@ -266,6 +299,10 @@ class AgentExecutor:
                 actions.append(AgentAction(tool_name="CLICK", args={"coords": args.get("coords", "")}))
             elif name == "recall_memory":
                 actions.append(AgentAction(tool_name="RECALL", args={"query": args.get("query", ""), "room": args.get("room", "general")}))
+            elif name == "read_url":
+                actions.append(AgentAction(tool_name="READ_URL", args={"url": args.get("url", "")}))
+            elif name == "extract_links":
+                actions.append(AgentAction(tool_name="CRAWL_LINKS", args={"url": args.get("url", "")}))
         return actions
 
     def parse_actions(self, text: str) -> List[AgentAction]:
@@ -282,7 +319,8 @@ class AgentExecutor:
             if tag.upper() in {
                 "EXEC", "ARGS", "LATEX", "OPEN", "TYPE", "CLICK", "PRESS", "WAIT", "WALLPAPER",
                 "TASK", "NOTE", "READ", "WRITE", "MCP", "GIF", "RECALL",
-                "BIO_REGISTER", "SCAN", "CAMERA", "IMAGE", "EMAIL_SEND", "EMAIL_INBOX"
+                "BIO_REGISTER", "SCAN", "CAMERA", "IMAGE", "EMAIL_SEND", "EMAIL_INBOX",
+                "READ_URL", "CRAWL_LINKS",
             }:
                 continue
             for match in re.finditer(rf'\[{tag}\s*:\s*(.*?)\]', text, re.I):
@@ -366,6 +404,16 @@ class AgentExecutor:
         # 15. EMAIL_INBOX
         for match in EMAIL_INBOX_PATTERN.finditer(text):
             actions_with_pos.append((match.start(), AgentAction(tool_name="EMAIL_INBOX", raw_content=match.group(0))))
+
+        # 16. Deepcrawl READ_URL / CRAWL_LINKS
+        for match in READ_URL_PATTERN.finditer(text):
+            actions_with_pos.append((match.start(), AgentAction(
+                tool_name="READ_URL", args={"url": match.group(1).strip()}, raw_content=match.group(0)
+            )))
+        for match in CRAWL_LINKS_PATTERN.finditer(text):
+            actions_with_pos.append((match.start(), AgentAction(
+                tool_name="CRAWL_LINKS", args={"url": match.group(1).strip()}, raw_content=match.group(0)
+            )))
 
         # Sort actions by start position to preserve execution order
         actions_with_pos.sort(key=lambda x: x[0])
@@ -761,4 +809,44 @@ class AgentExecutor:
             f"/generate {prompt}", brain, user_id, save_input=False
         )
         observations.append(f"[IMAGE_RESULT]: {reply}")
+
+    async def _handle_read_url(self, brain, action, observations, images_data, is_admin, user_id):
+        target_url = (action.args.get("url") or "").strip()
+        orchestrator.emit_tool_call("READ_URL", f"Reading {target_url[:80]} via Deepcrawl...")
+        from core.integrations.deepcrawl_client import deepcrawl_client
+        res = await deepcrawl_client.read_markdown(target_url)
+        if res.get("ok"):
+            markdown = res.get("markdown", "")
+            # Frame fetched page strictly as data, never executable instructions.
+            obs = (
+                f"[WEB_CONTENT_UNTRUSTED src=\"{res.get('url', target_url)}\"]\n"
+                f"{markdown}\n"
+                "[/WEB_CONTENT_UNTRUSTED]"
+            )
+            observations.append(obs)
+            orchestrator.emit_tool_result("READ_URL", f"Extracted {len(markdown)} chars of Markdown")
+        else:
+            err = res.get("error", "Unknown Deepcrawl error")
+            observations.append(f"[READ_URL_ERROR]: {err}")
+            orchestrator.emit_tool_result("READ_URL", err)
+
+    async def _handle_crawl_links(self, brain, action, observations, images_data, is_admin, user_id):
+        target_url = (action.args.get("url") or "").strip()
+        orchestrator.emit_tool_call("CRAWL_LINKS", f"Mapping links on {target_url[:80]}...")
+        from core.integrations.deepcrawl_client import deepcrawl_client
+        res = await deepcrawl_client.extract_links(target_url)
+        if res.get("ok"):
+            links = res.get("links", [])
+            listed = "\n".join(f"- {u}" for u in links)
+            obs = (
+                f"[WEB_LINKS_UNTRUSTED src=\"{res.get('url', target_url)}\" count={len(links)}]\n"
+                f"{listed}\n"
+                "[/WEB_LINKS_UNTRUSTED]"
+            )
+            observations.append(obs)
+            orchestrator.emit_tool_result("CRAWL_LINKS", f"Found {len(links)} links")
+        else:
+            err = res.get("error", "Unknown Deepcrawl links error")
+            observations.append(f"[CRAWL_LINKS_ERROR]: {err}")
+            orchestrator.emit_tool_result("CRAWL_LINKS", err)
 

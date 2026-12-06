@@ -154,9 +154,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configuration
-CHROMA_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "chroma_db")
+from core.paths import DATA_DIR as _CORE_DATA_DIR
+CHROMA_PATH = str(_CORE_DATA_DIR / "chroma_db")
 # Plaintext knowledge drop-box scanned by RAGMemorySystem.refresh_index()
-KNOWLEDGE_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "knowledge")
+KNOWLEDGE_DIR = str(_CORE_DATA_DIR / "knowledge")
 KNOWLEDGE_MANIFEST_NAME = ".rag_ingested.json"
 EMBEDDING_MODEL_NAME = "nomic-embed-text"
 OLLAMA_BASE_URL = "http://127.0.0.1:11434"

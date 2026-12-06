@@ -144,7 +144,7 @@ class DiagnosticsEngine:
         provider = config.get("LLM_PROVIDER", "Ollama")
         model = config.get("LLM_MODEL", "gemma4:31b-cloud")
         api_key = config.get("API_KEY") or config.get("GEMINI_API_KEY") or config.get("OPENROUTER_API_KEY") or ""
-        fallback = config.get("FALLBACK_MODEL", "qwen2.5:7b")
+        fallback = config.get("FALLBACK_MODEL", "gemma4:latest")
 
         is_cloud = "cloud" in model.lower() or provider.lower() in ("openai", "anthropic", "openrouter", "gemini")
 

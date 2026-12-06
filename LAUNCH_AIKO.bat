@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 title Aiko Core Launcher
-mode con: cols=90 lines=28
+mode con: cols=90 lines=28 >nul 2>&1
 color 0D
 
 :: Premium Visual Header
@@ -122,5 +122,5 @@ exit /b 0
 :free_ports
 taskkill /F /IM aiko-app.exe /T >nul 2>&1
 powershell -NoProfile -Command "$ErrorActionPreference='SilentlyContinue'; foreach($port in 8000,1422){ Get-NetTCPConnection -LocalPort $port -State Listen | ForEach-Object { $p = Get-Process -Id $_.OwningProcess; if ($p -and ($p.ProcessName -in 'python','node','aiko-app')) { Stop-Process -Id $p.Id -Force } } }" >nul 2>&1
-timeout /t 1 /nobreak >nul
+ping -n 2 127.0.0.1 >nul
 exit /b 0

@@ -187,10 +187,10 @@ class ProactiveAgent:
             await self._send_proactive(greeting, "shy")
             self.last_greeting_hour = 0
 
-    async def _send_proactive(self, text: str, emotion: str = "neutral") -> None:
+    async def _send_proactive(self, text: str, emotion: str = "neutral", force: bool = False) -> None:
         """Broadcast a proactive message to the UI and speak it (if proactive speech enabled)."""
         from core.config_manager import config
-        if not getattr(self, "speech_enabled", False) and not config.get("PROACTIVE_SPEECH", False):
+        if not force and not getattr(self, "speech_enabled", False) and not config.get("PROACTIVE_SPEECH", False):
             logger.info(f"[Proactive] Proactive speech suppressed: '{text[:40]}...'")
             return
 
@@ -437,6 +437,104 @@ class ProactiveAgent:
                         await self._send_proactive(clean_comment, emotion)
             else:
                 logger.debug(f" [Proactive] Aiko had a silent thought: {trigger}")
+
+    # -- WATCH-TOGETHER MODE ------------------------------------------------
+    WATCH_SCAN_INTERVAL = 10      # seconds between frame checks
+    WATCH_COMMENT_COOLDOWN = 55   # minimum seconds between spoken comments
+    WATCH_SCENE_PROMPT = (
+        "This is a frame from a video, stream or movie being watched. In 1-2 sentences describe "
+        "the scene: who or what is on screen, the action, the mood, and any readable subtitles or text."
+    )
+
+    def set_watch(self, state: bool) -> bool:
+        """Start/stop watch-together mode (Aiko watches the screen with the user)."""
+        state = bool(state)
+        task = getattr(self, "_watch_task", None)
+        if state and (task is None or task.done()):
+            self._watch_prev_desc = ""
+            self._watch_pending = False
+            self._watch_last_comment = 0.0
+            self._watch_task = asyncio.get_running_loop().create_task(self._watch_loop())
+        elif not state and task is not None:
+            task.cancel()
+            self._watch_task = None
+        self.watching = state
+        self.vision.scene_prompt = self.WATCH_SCENE_PROMPT if state else None
+        self.vision._cached_description = ""
+        logger.info(f"[Watch] Watch-together mode: {state}")
+        return state
+
+    @staticmethod
+    def _scene_similarity(a: str, b: str) -> float:
+        wa, wb = set(a.lower().split()), set(b.lower().split())
+        if not wa or not wb:
+            return 0.0
+        return len(wa & wb) / len(wa | wb)
+
+    async def _watch_loop(self) -> None:
+        try:
+            while True:
+                await asyncio.sleep(self.WATCH_SCAN_INTERVAL)
+                try:
+                    await self._watch_step()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # keep the loop alive on any provider hiccup
+                    logger.error(f"[Watch] step failed: {e}")
+        except asyncio.CancelledError:
+            logger.info("[Watch] loop cancelled.")
+            raise
+
+    async def _watch_step(self) -> None:
+        import re
+        from core.config_manager import config
+
+        result = await self.vision.scan_screen(force=False)
+        desc = result[0] if isinstance(result, tuple) else result
+        if not desc or desc in ("Screen unchanged", "Screen unavailable"):
+            return
+        if str(desc).startswith(("Visual", "My visual", "I tried")):
+            return  # provider error / rate limit: skip quietly
+
+        prev = getattr(self, "_watch_prev_desc", "")
+        if not (prev and self._scene_similarity(desc, prev) >= 0.6):
+            self._watch_prev_desc = desc
+            self._watch_pending = True
+            vision_context_buffer.add_observation(desc)
+
+        if not getattr(self, "_watch_pending", False):
+            return
+        now = time.time()
+        if now - getattr(self, "_watch_last_comment", 0.0) < self.WATCH_COMMENT_COOLDOWN:
+            return
+
+        uid = config.get("username", "master")
+        prompt = (
+            "[WATCH_TOGETHER] You and Master are watching a video together, sitting side by side.\n"
+            f"Current scene: {self._watch_prev_desc}\n"
+            "React like a close friend would: a short natural reaction, a joke, a question or a guess "
+            "about what happens next (1 short sentence). Do NOT describe the screen back to him and do "
+            "NOT mention being an AI. If there is nothing worth saying, reply with exactly '...'."
+        )
+        self._watch_pending = False
+        chat_res = await self.brain.chat(prompt, user_id=uid, save_input=False, suppress_audio=True)
+        comment = chat_res[0] if isinstance(chat_res, tuple) else chat_res
+        emotion = chat_res[1] if isinstance(chat_res, tuple) and len(chat_res) > 1 else "neutral"
+
+        if not comment or "..." in comment or len(comment.strip()) <= 5:
+            # retry sooner on the next scene change, but not on every frame
+            self._watch_last_comment = now - (self.WATCH_COMMENT_COOLDOWN - 20)
+            return
+        if any(k in comment.lower() for k in ("unreachable", "returned an error", "taking too long to think", "couldn't connect")):
+            return
+        clean = re.sub(r'<emotion>.*?</emotion>', '', comment, flags=re.IGNORECASE).strip()
+        clean = re.sub(r'</?emotion>', '', clean, flags=re.IGNORECASE).strip()
+        if not clean:
+            return
+
+        self._watch_last_comment = now
+        self.brain.memory.add_message(uid, "assistant", clean)
+        await self._send_proactive(clean, emotion, force=True)
 
     def toggle(self, state: bool, force_tick: bool = False) -> bool:
         was_active = self.active

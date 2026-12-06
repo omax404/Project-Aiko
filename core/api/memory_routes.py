@@ -13,12 +13,14 @@ import logging
 
 from aiohttp import web
 
+from core.api.auth import get_request_user
+
 logger = logging.getLogger("MemoryRoutes")
 MAX_PROFILE_BYTES = 128 * 1024
 
 
 def _admin_only(request):
-    user = request.get("user") or {}
+    user = get_request_user(request)
     if user.get("is_admin") is not True:
         return web.json_response({"error": "Desktop administrator access required"}, status=403)
     return None

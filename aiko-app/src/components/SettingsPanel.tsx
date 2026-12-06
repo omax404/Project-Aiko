@@ -6,6 +6,7 @@ import { StageBackgroundSettings } from './StageBackgroundSettings';
 import { StageAvatarSettings } from './StageAvatarSettings';
 import { MemoryViewer } from './MemoryViewer';
 import { RoutinesPanel } from './RoutinesPanel';
+import { invoke, isTauri } from '../utils/tauriBridge';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -14,12 +15,9 @@ interface SettingsPanelProps {
   onOpenDiagnostics?: () => void;
 }
 
-const isTauri = typeof window !== 'undefined' && !!(window as any).__TAURI__;
-
 async function loadSettingsFromBackend(): Promise<any> {
   if (isTauri) {
     try {
-      const { invoke } = await import('@tauri-apps/api/core');
       const jsonStr: string = await invoke('get_user_settings');
       return JSON.parse(jsonStr);
     } catch (_) {
@@ -41,7 +39,6 @@ async function loadSettingsFromBackend(): Promise<any> {
 async function saveSettingsToBackend(settings: any): Promise<void> {
   if (isTauri) {
     try {
-      const { invoke } = await import('@tauri-apps/api/core');
       await invoke('save_user_settings', { settings: JSON.stringify(settings, null, 2) });
       return;
     } catch (_) {
@@ -73,8 +70,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
   const defaultSettings = {
     llm: { url: 'http://127.0.0.1:11434/api/chat', model: 'gemma4:31b-cloud' },
     tts: { enabled: true, voice: 'vivian', speed: 0.9 },
-    persona: { custom_prompt: 'You are a highly capable AI agent designed to assist with anything the user needs. Always be polite, concise, and helpful.' },
-    plugins: { discord_bot: false, discord_token: '', telegram_bot: false, telegram_token: '', twitch_bot: false, twitch_token: '', twitch_channel: '', twitch_username: '', hermes_agent: true },
+    persona: { custom_prompt: '' },
+    plugins: { discord_bot: false, discord_token: '', telegram_bot: false, telegram_token: '', twitch_bot: false, twitch_token: '', twitch_channel: '', twitch_username: '', hermes_agent: true, deepcrawl_url: 'https://api.deepcrawl.dev', deepcrawl_key: '' },
     vision: { provider: 'transformers', model: 'openbmb/MiniCPM-V-4.6', grid_overlay: true },
     appearance: {
       theme_color: '#C9A8D9',
@@ -816,6 +813,35 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                     </div>
 
                     <Checkbox label="Hermes AI Agent (Cognitive Bridge)" checked={settings.plugins.hermes_agent} onChange={v => setSettings({...settings, plugins: {...settings.plugins, hermes_agent: v}})} />
+
+                    <div className="mt-2 pt-3 border-t border-white/[0.06] flex flex-col gap-2.5">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[12.5px] font-medium text-[#f0ebe3]">Deepcrawl Web Reader (deepcrawl.dev)</span>
+                        <span className="text-[11px] text-[#9a8f7e]">Fetch clean Markdown & site link trees for Chat & Study Room URLs.</span>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-medium text-[#9a8f7e]">Deepcrawl Worker URL</label>
+                        <input
+                          type="url"
+                          className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
+                          value={settings.plugins.deepcrawl_url ?? 'https://api.deepcrawl.dev'}
+                          onChange={e => setSettings({...settings, plugins: {...settings.plugins, deepcrawl_url: e.target.value}})}
+                          placeholder="https://api.deepcrawl.dev"
+                          aria-label="Deepcrawl Worker URL"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[11px] font-medium text-[#9a8f7e]">Deepcrawl API Key (optional for self-hosted)</label>
+                        <input
+                          type="password"
+                          className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
+                          value={settings.plugins.deepcrawl_key || ''}
+                          onChange={e => setSettings({...settings, plugins: {...settings.plugins, deepcrawl_key: e.target.value}})}
+                          placeholder="dc_live_..."
+                          aria-label="Deepcrawl API Key"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1054,3 +1080,5 @@ const Checkbox = ({ label, checked, onChange }: { label: string; checked: boolea
     <span className="text-[13px] font-medium text-[#f0ebe3]">{label}</span>
   </label>
 );
+
+export default SettingsPanel;

@@ -84,9 +84,17 @@ if not is_in_venv:
             input("Press Enter to exit...")
             sys.exit(1)
             
-    # 4. Relaunch inside the virtual environment
-    print(" [Launcher] Restarting launcher in virtual environment...")
-    sys.exit(subprocess.call([py_exe] + sys.argv))
+    # 4. Relaunch inside the virtual environment (only if venv python's C extensions work)
+    _venv_probe = subprocess.run([py_exe, "-c", "import aiohttp, ctypes, ssl"], capture_output=True)
+    if _venv_probe.returncode == 0:
+        print(" [Launcher] Restarting launcher in virtual environment...")
+        sys.exit(subprocess.call([py_exe] + sys.argv))
+    else:
+        _site_dir = VENV / ("Lib/site-packages" if os.name == "nt" else f"lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages")
+        if _site_dir.exists() and str(_site_dir) not in sys.path:
+            sys.path.insert(0, str(_site_dir))
+            _cur_pp = os.environ.get("PYTHONPATH", "")
+            os.environ["PYTHONPATH"] = os.pathsep.join([str(_site_dir), str(BASE_DIR)] + ([_cur_pp] if _cur_pp else []))
 
 # ─── End of Self-Bootstrap ──────────────────────────────────────
 
@@ -122,17 +130,22 @@ IS_WINDOWS = platform.system() == "Windows"
 PYTHON     = str(VENV_DIR / "Scripts" / "python.exe") if IS_WINDOWS else str(VENV_DIR / "bin" / "python")
 
 def check_python_works(py_path: str) -> bool:
-    """Check if the python executable exists and can import core dependencies."""
+    """Check if the python executable exists and can import core dependencies and stdlib C extensions."""
     if not Path(py_path).exists():
         return False
     try:
-        res = subprocess.run([py_path, "-c", "import aiohttp"], capture_output=True, text=True, timeout=5)
+        res = subprocess.run([py_path, "-c", "import aiohttp, ctypes, ssl"], capture_output=True, text=True, timeout=5)
         return res.returncode == 0
     except Exception:
         return False
 
 if not check_python_works(PYTHON):
     PYTHON = sys.executable
+    _venv_site = VENV_DIR / ("Lib/site-packages" if IS_WINDOWS else f"lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages")
+    if _venv_site.exists():
+        _cur_pp = os.environ.get("PYTHONPATH", "")
+        _parts = [str(_venv_site), str(BASE)] + ([_cur_pp] if _cur_pp else [])
+        os.environ["PYTHONPATH"] = os.pathsep.join(_parts)
 
 def find_available_port(start_port=8000, max_attempts=50):
     import socket

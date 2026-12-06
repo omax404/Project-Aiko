@@ -8,11 +8,11 @@ export interface UiSettingsSlice {
   customBackground: string | null;
   dynamicsIntensity: number;
   showAnimatedAssets: boolean;
-  layoutMode: 'cinematic' | 'classic';
+  layoutMode: 'cinematic' | 'classic' | 'study';
   projectStructure: any[];
   apiConfig: ApiConfig;
   toggleSidebar: () => void;
-  setLayoutMode: (mode: 'cinematic' | 'classic') => void;
+  setLayoutMode: (mode: 'cinematic' | 'classic' | 'study') => void;
   setCustomBackground: (bg: string | null) => void;
   setThemeColor: (color: string) => void;
   setDynamicsIntensity: (intensity: number) => void;

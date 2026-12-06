@@ -29,7 +29,7 @@ import os
 import json
 from typing import Callable, Optional, List, Dict, Any
 from dataclasses import dataclass, field
-from .orchestrator import orchestrator
+from core.automation.orchestrator import orchestrator
 
 logger = logging.getLogger("AikoAutonomous")
 
@@ -378,7 +378,7 @@ class AutonomousAgent:
     async def _goal_language_practice(self, goal: Goal):
         """Practice Darija using the learning_engine and SOP: language_learning."""
         sop = await self._run_directive("language_learning")
-        from .learning import learning_engine
+        from core.learning import learning_engine
         
         # 1. Pick a word
         word, data = learning_engine.get_random_darija()

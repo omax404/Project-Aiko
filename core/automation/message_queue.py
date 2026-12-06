@@ -29,7 +29,7 @@ class MessageQueue:
 
     def __init__(self, db_path: str = None):
         if db_path is None:
-            base_dir = Path(__file__).parent.parent / "data"
+            from core.paths import DATA_DIR as base_dir
             base_dir.mkdir(exist_ok=True)
             db_path = base_dir / "aiko_queue.db"
 

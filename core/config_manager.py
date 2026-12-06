@@ -199,6 +199,8 @@ class ConfigManager:
             "VISION_PROVIDER": os.getenv("VISION_PROVIDER", "ollama"),
             "VISION_MODEL": os.getenv("VISION_MODEL", "minicpm-v"),
             "VISION_GRID_OVERLAY": _as_bool(os.getenv("VISION_GRID_OVERLAY", "true"), True),
+            "DEEPCRAWL_URL": os.getenv("DEEPCRAWL_URL", "https://api.deepcrawl.dev"),
+            "DEEPCRAWL_API_KEY": os.getenv("DEEPCRAWL_API_KEY", ""),
             "theme_color": "#e8a87c",
             "avatar_scale": 1.0,
             "dynamics_intensity": 80,
@@ -296,6 +298,10 @@ class ConfigManager:
                         plugins_info = user_data["plugins"]
                         for plugin_name, is_enabled in plugins_info.items():
                             self._config[f"PLUGINS_{plugin_name.upper()}"] = is_enabled
+                        if isinstance(plugins_info.get("deepcrawl_url"), str) and plugins_info["deepcrawl_url"].strip():
+                            self._config["DEEPCRAWL_URL"] = plugins_info["deepcrawl_url"].strip()
+                        if isinstance(plugins_info.get("deepcrawl_key"), str) and plugins_info["deepcrawl_key"].strip():
+                            self._config["DEEPCRAWL_API_KEY"] = plugins_info["deepcrawl_key"].strip()
 
                     if "tts" in user_data:
                         if "enabled" in user_data["tts"]: self._config["TTS_ENABLED"] = _as_bool(user_data["tts"]["enabled"], True)
@@ -343,7 +349,7 @@ class ConfigManager:
             save_data = {}
             sensitive_keys = {
                 "API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "IMAGE_GEN_KEY", 
-                "TTS_KEY", "STT_KEY"
+                "TTS_KEY", "STT_KEY", "DEEPCRAWL_API_KEY"
             }
             for k, v in self._config.items():
                 if k in sensitive_keys and isinstance(v, str) and v:

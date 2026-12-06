@@ -42,6 +42,8 @@ data/*
 !data/config.example.json
 !data/sandbox/.gitkeep
 !data/emotions.json
+!data/personas/
+!data/personas/default_aiko.j2
 # data/local_token.txt is excluded by data/* — never commit auth tokens
 user_settings.json
 !user_settings.example.json

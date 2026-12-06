@@ -14,6 +14,20 @@ from aiohttp import web
 from core.security import policy_engine
 
 logger = logging.getLogger("Auth")
+USER_KEY: web.RequestKey[dict] = web.RequestKey("user", dict)
+
+
+def get_request_user(req) -> dict:
+    """Read authenticated JWT claims safely from aiohttp RequestKey storage or mock request dicts."""
+    if hasattr(req, "get"):
+        for key in (USER_KEY, "user"):
+            try:
+                val = req.get(key)
+            except TypeError:
+                val = None
+            if isinstance(val, dict):
+                return val
+    return {}
 
 
 def sign_private_resource(kind: str, filename: str, expires_in: int = 3600) -> tuple[int, str]:
@@ -146,5 +160,5 @@ async def jwt_middleware(request, handler):
     if path.startswith(ADMIN_ONLY_PREFIXES) and payload.get("is_admin") is not True:
         return web.json_response({"error": "Forbidden — desktop administrator access required"}, status=403)
     
-    request["user"] = payload
+    request[USER_KEY] = payload
     return await handler(request)

@@ -178,7 +178,7 @@ class PCManager:
             cmd = app_map.get(app_name.lower(), app_name)
             
             if os.name == 'nt':
-                from .desktop_utils import launch_on_desktop
+                from core.desktop_utils import launch_on_desktop
                 launch_on_desktop(cmd)
             elif os.name == 'posix':
                 import sys
@@ -218,7 +218,7 @@ class PCManager:
     # --- COMPUTER USE (AUTOMATION) ---
     def mouse_move(self, x: int, y: int, duration=0.2) -> str:
         """Move mouse cursor."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 import pyautogui
@@ -228,7 +228,7 @@ class PCManager:
 
     def mouse_click(self, x: int = None, y: int = None, button="left") -> str:
         """Click mouse button."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 import pyautogui
@@ -238,7 +238,7 @@ class PCManager:
 
     def type_text(self, text: str, interval=0.01) -> str:
         """Type text."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 import pyautogui
@@ -248,7 +248,7 @@ class PCManager:
 
     def set_wallpaper(self, image_name_or_path: str) -> str:
         """Change desktop wallpaper (Cross-platform support)."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 # Resolve Path
@@ -303,7 +303,7 @@ class PCManager:
 
     def media_control(self, action: str) -> str:
         """Control media playback."""
-        from .desktop_utils import use_interactive_desktop
+        from core.desktop_utils import use_interactive_desktop
         with use_interactive_desktop():
             try:
                 import pyautogui

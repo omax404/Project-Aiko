@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
-import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow, LogicalSize, invoke, isTauri } from '../../utils/tauriBridge';
 import {
   PanelLeft,
   Minus,
@@ -10,6 +9,7 @@ import {
   LayoutTemplate,
   Columns,
   PictureInPicture2,
+  GraduationCap,
   Activity,
   RefreshCw,
   CheckCircle2,
@@ -45,7 +45,6 @@ interface HubHealthInfo {
 }
 
 export function TitleBar({ sessionLabel, showAnimatedAssets, onSettings, onToggleSidebar, onOpenDiagnostics }: TitleBarProps) {
-  const isTauri = !!(window as any).__TAURI__;
   const layoutMode = useNeuralStore((s) => s.layoutMode);
   const setLayoutMode = useNeuralStore((s) => s.setLayoutMode);
   const bridgeStatus = useNeuralStore((s) => s.bridgeStatus);
@@ -208,6 +207,21 @@ export function TitleBar({ sessionLabel, showAnimatedAssets, onSettings, onToggl
         >
           <PictureInPicture2 size={14} strokeWidth={1.8} />
           <span className="text-[11px] font-medium hidden md:inline">Pet Mode</span>
+        </button>
+
+        <button
+          onClick={() => setLayoutMode(layoutMode === 'study' ? 'cinematic' : 'study')}
+          title={layoutMode === 'study' ? 'Exit Study Room to Cinematic Stage' : 'Open Aiko Study Room (Interactive Blackboard & Slide Tutor)'}
+          aria-label="Toggle Study Room Mode"
+          className={`h-8 px-2.5 rounded-lg border cursor-pointer flex items-center gap-1.5 transition-all duration-150 shrink-0 ${
+            layoutMode === 'study'
+              ? 'text-[var(--accent)] border-[var(--accent)]/40 bg-[var(--accent)]/15 font-semibold shadow-sm'
+              : 'text-[var(--t3)] border-transparent hover:text-[var(--accent)] hover:border-[var(--accent)]/35 hover:bg-[var(--accent)]/10'
+          }`}
+          style={noDrag}
+        >
+          <GraduationCap size={14} strokeWidth={1.8} />
+          <span className="text-[11px] font-medium hidden md:inline">Study Room</span>
         </button>
       </div>
 

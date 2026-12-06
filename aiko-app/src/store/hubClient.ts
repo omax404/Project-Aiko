@@ -20,6 +20,8 @@ function getConfiguredHubUrl(): string {
   return 'http://127.0.0.1:8000';
 }
 
+import { invoke, isTauri } from '../utils/tauriBridge';
+
 let hubUrl = getConfiguredHubUrl();
 let wsToken: string | null = null;
 
@@ -34,9 +36,8 @@ export const setCachedToken = (token: string | null): void => {
 
 /** Get the desktop owner token through Tauri IPC, or a limited browser token. */
 export async function fetchLocalToken(): Promise<string | null> {
-  if (typeof window !== 'undefined' && !!(window as any).__TAURI__) {
+  if (isTauri) {
     try {
-      const { invoke } = await import('@tauri-apps/api/core');
       return await invoke<string>('get_local_auth_token');
     } catch (e) {
       console.warn('[Aiko] Could not retrieve desktop auth token:', e);

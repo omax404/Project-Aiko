@@ -126,9 +126,8 @@ AIKO_GIFS = {
 # Load shared triggers or use fallback mapping
 EMOTION_TRIGGERS = {}
 try:
-    from pathlib import Path
-    import json
-    _emotions_path = Path(__file__).parent.parent / "data" / "emotions.json"
+    from core.paths import DATA_DIR
+    _emotions_path = DATA_DIR / "emotions.json"
     if _emotions_path.exists():
         with open(_emotions_path, "r", encoding="utf-8") as f:
             _data = json.load(f)

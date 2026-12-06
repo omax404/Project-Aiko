@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import appIcon from './assets/ui/app-icon.png';
 import splashVideo from './assets/ui/splash-video.mp4';
+import { Window, listen, isTauri } from './utils/tauriBridge';
 
 export default function SplashScreen() {
   const [progress, setProgress] = useState(0);
@@ -10,14 +11,12 @@ export default function SplashScreen() {
     const startTime = Date.now();
     const duration = 2400;
 
-    const isTauri = !!(window as any).__TAURI__;
     let isTransitioning = false;
 
     const transitionToMain = async () => {
       if (isTransitioning) return;
       isTransitioning = true;
-        try {
-        const { Window } = await import('@tauri-apps/api/window');
+      try {
         const mainWindow = new Window('main');
         await mainWindow.show();
         await mainWindow.unminimize().catch(() => {});
@@ -44,12 +43,10 @@ export default function SplashScreen() {
 
     let unlisten: (() => void) | null = null;
 
-    import('@tauri-apps/api/event').then(({ listen }) => {
-      listen('app-ready', () => {
-        // App is ready - if progress is close to finished, transition shortly
-        setTimeout(transitionToMain, 500);
-      }).then(fn => { unlisten = fn; });
-    });
+    listen('app-ready', () => {
+      // App is ready - if progress is close to finished, transition shortly
+      setTimeout(transitionToMain, 500);
+    }).then((fn) => { unlisten = fn; });
 
     const timer = setTimeout(transitionToMain, 4000);
 
