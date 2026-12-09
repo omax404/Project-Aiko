@@ -19,6 +19,7 @@ from aiko_hub.api.middleware import (
 )
 from aiko_hub.api.routes_actions import register_action_routes
 from aiko_hub.api.routes_media import register_media_routes
+from aiko_hub.api.routes_memories import register_memory_routes
 from aiko_hub.api.routes_sessions import register_session_routes
 from aiko_hub.api.routes_settings import register_settings_routes
 from aiko_hub.api.routes_system import register_system_routes
@@ -77,6 +78,7 @@ def create_app(
     )
     app[CONTAINER_KEY] = container
     ws_hub = WsSessionHub(auth_timeout_seconds=ws_auth_timeout)
+    container.proactive.set_broadcast(ws_hub.broadcast_envelope)
     container.add_shutdown_hook(ws_hub.shutdown_all)
 
     register_system_routes(app)
@@ -84,6 +86,7 @@ def create_app(
     register_media_routes(app)
     register_action_routes(app)
     register_session_routes(app)
+    register_memory_routes(app)
     app.router.add_get("/ws", ws_hub.handle_ws)
     return app
 

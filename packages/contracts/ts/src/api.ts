@@ -57,3 +57,27 @@ export const ActionAuditRecordSchema = z
     updated_at: z.number(),
   })
   .strict();
+
+export const MemoryCategorySchema = z.enum(['fact', 'preference', 'episode', 'instruction']);
+
+export const MemoryCreateRequestSchema = z
+  .object({
+    content: z.string().min(1).max(2000),
+    category: MemoryCategorySchema.default('fact'),
+    importance: z.number().min(0).max(1).default(0.5),
+  })
+  .strict();
+
+export const MemoryRecordSchema = z
+  .object({
+    id: z.string(),
+    owner_sub: z.string(),
+    content: z.string(),
+    category: MemoryCategorySchema,
+    importance: z.number().min(0).max(1),
+    created_at: z.number(),
+    updated_at: z.number(),
+  })
+  .strict();
+
+export type MemoryRecord = z.infer<typeof MemoryRecordSchema>;

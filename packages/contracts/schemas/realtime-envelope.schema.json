@@ -28,6 +28,7 @@
         "chat_start",
         "chat_token",
         "chat_end",
+        "audio_chunk",
         "emotion_sync",
         "tool_request",
         "tool_response",
@@ -265,6 +266,26 @@
               "thinking": { "type": "boolean" },
               "listening": { "type": "boolean" },
               "info": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "audio_chunk" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["message_id", "seq", "mime_type", "data_b64", "amplitude", "is_final"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": { "type": "string", "minLength": 1 },
+              "seq": { "type": "integer", "minimum": 0 },
+              "mime_type": { "type": "string", "minLength": 1 },
+              "data_b64": { "type": "string" },
+              "amplitude": { "type": "number", "minimum": 0, "maximum": 1 },
+              "is_final": { "type": "boolean" }
             }
           }
         }

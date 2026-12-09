@@ -18,6 +18,7 @@ EnvelopeType = Literal[
     "chat_start",
     "chat_token",
     "chat_end",
+    "audio_chunk",
     "emotion_sync",
     "tool_request",
     "tool_response",
@@ -90,6 +91,16 @@ class ChatEndPayload(BaseModel):
     proactive: bool | None = None
 
 
+class AudioChunkPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message_id: str = Field(min_length=1)
+    seq: int = Field(ge=0)
+    mime_type: str = Field(min_length=1)
+    data_b64: str
+    amplitude: float = Field(ge=0.0, le=1.0)
+    is_final: bool
+
+
 class EmotionSyncPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chemicals: ChemicalAxes
@@ -144,6 +155,7 @@ _PAYLOAD_MODELS: dict[EnvelopeType, type[BaseModel]] = {
     "chat_start": ChatStartPayload,
     "chat_token": ChatTokenPayload,
     "chat_end": ChatEndPayload,
+    "audio_chunk": AudioChunkPayload,
     "emotion_sync": EmotionSyncPayload,
     "tool_request": ToolRequestPayload,
     "tool_response": ToolResponsePayload,

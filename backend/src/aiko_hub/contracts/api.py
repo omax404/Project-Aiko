@@ -124,6 +124,26 @@ class UploadResponse(BaseModel):
     content_type: str
 
 
+class MemoryCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=1, max_length=2000)
+    category: Literal["fact", "preference", "episode", "instruction"] = "fact"
+    importance: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class MemoryRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    owner_sub: str
+    content: str
+    category: Literal["fact", "preference", "episode", "instruction"]
+    importance: float
+    created_at: float
+    updated_at: float
+
+
 class ErrorResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

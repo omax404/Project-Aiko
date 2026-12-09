@@ -73,6 +73,28 @@ CREATE TABLE IF NOT EXISTS action_audit_log (
 
 CREATE INDEX IF NOT EXISTS idx_audit_created
     ON action_audit_log (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS memories (
+    id                 TEXT PRIMARY KEY,
+    owner_sub          TEXT NOT NULL,
+    content            TEXT NOT NULL,
+    normalized_content TEXT NOT NULL,
+    category           TEXT NOT NULL CHECK (category IN ('fact', 'preference', 'episode', 'instruction')),
+    importance         REAL NOT NULL DEFAULT 0.5,
+    created_at         REAL NOT NULL,
+    updated_at         REAL NOT NULL,
+    UNIQUE (owner_sub, normalized_content)
+);
+
+CREATE INDEX IF NOT EXISTS idx_memories_owner_updated
+    ON memories (owner_sub, importance DESC, updated_at DESC);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
+    memory_id UNINDEXED,
+    owner_sub UNINDEXED,
+    content,
+    tokenize='porter unicode61'
+);
 """
 
 

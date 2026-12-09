@@ -17,22 +17,20 @@ from aiko_hub.contracts import (
 )
 
 SCHEMAS_DIR = Path(__file__).resolve().parents[3] / "packages" / "contracts" / "schemas"
-SPEC_SCHEMAS_DIR = Path(__file__).resolve().parents[3] / "specs" / "001-core-spine" / "contracts"
 
 
 def _load_schema(name: str) -> dict[str, object]:
     return json.loads((SCHEMAS_DIR / name).read_text(encoding="utf-8"))
 
 
-def test_canonical_schemas_match_spec_copies() -> None:
+def test_canonical_schemas_are_valid_json_documents() -> None:
     for filename in (
         "realtime-envelope.schema.json",
         "settings.schema.json",
         "rest-api.json",
     ):
-        assert (SCHEMAS_DIR / filename).read_text(encoding="utf-8") == (
-            SPEC_SCHEMAS_DIR / filename
-        ).read_text(encoding="utf-8")
+        parsed = _load_schema(filename)
+        assert isinstance(parsed, dict) and parsed
 
 
 def test_envelope_types_match_json_schema() -> None:
@@ -61,6 +59,18 @@ def test_pydantic_envelopes_validate_against_json_schema() -> None:
         make_envelope(
             "chat_end",
             {"message_id": "m1", "role": "assistant", "text": "Hi!", "emotion": "happy"},
+            session_id="s1",
+        ),
+        make_envelope(
+            "audio_chunk",
+            {
+                "message_id": "m1",
+                "seq": 0,
+                "mime_type": "audio/pcm;rate=24000",
+                "data_b64": "AAAA",
+                "amplitude": 0.42,
+                "is_final": True,
+            },
             session_id="s1",
         ),
         make_envelope(

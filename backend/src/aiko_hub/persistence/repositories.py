@@ -553,6 +553,21 @@ class ReminderRepository:
         rows = await cursor.fetchall()
         return [_row_to_reminder(row) for row in rows]
 
+    async def list_due(self, now: float, *, limit: int = 50) -> list[ReminderRecord]:
+        """List undelivered reminders whose due_at <= now."""
+        conn = self._db.require_conn()
+        cursor = await conn.execute(
+            """
+            SELECT * FROM reminders
+            WHERE delivered = 0 AND due_at <= ?
+            ORDER BY due_at ASC
+            LIMIT ?
+            """,
+            (now, max(1, min(limit, 200))),
+        )
+        rows = await cursor.fetchall()
+        return [_row_to_reminder(row) for row in rows]
+
     async def mark_delivered(self, reminder_id: str) -> bool:
         """Mark a reminder delivered cleanly."""
         async with self._db.write_transaction() as conn:

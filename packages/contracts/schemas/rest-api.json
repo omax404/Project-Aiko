@@ -39,6 +39,13 @@
     "/uploads/{filename}": { "get": { "security": [], "summary": "Retrieve an uploaded file with valid HMAC exp+sig" } },
     "/api/actions/log": { "get": { "summary": "Read persisted HITL action audit log entries (requires is_admin=true)" } },
     "/api/actions/{action_id}/undo": { "post": { "summary": "Undo a reversible executed action (requires is_admin=true)" } },
-    "/api/emotions": { "get": { "summary": "Read current server-authoritative EmotionSnapshot" } }
+    "/api/emotions": { "get": { "summary": "Read current server-authoritative EmotionSnapshot" } },
+    "/api/memories": {
+      "get": { "summary": "List or search owned semantic/episodic memories" },
+      "post": { "summary": "Store a new owned memory entry" }
+    },
+    "/api/memories/{memory_id}": {
+      "delete": { "summary": "Delete an owned memory entry" }
+    }
   }
 }

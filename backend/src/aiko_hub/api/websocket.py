@@ -20,10 +20,7 @@ from aiko_hub.contracts.envelope import (
     AuthOkPayload,
     AuthPayload,
     BranchPayload,
-    ChatEndPayload,
     ChatPayload,
-    ChatStartPayload,
-    ChatTokenPayload,
     EmptyPayload,
     EnvelopeType,
     ErrorPayload,
@@ -331,61 +328,21 @@ class WsSessionHub:
         tok = bind_hitl_context(hitl_ctx)
         try:
             async with lock:
-                user_msg_id = uuid.uuid4().hex
-                session_summary, _ = await container.messages.append_message(
+
+                async def _emit(env: RealtimeEnvelope) -> None:
+                    if env.type == "emotion_sync":
+                        await self.broadcast_envelope(env)
+                        return
+                    if not client.ws.closed:
+                        with contextlib.suppress(ConnectionResetError, RuntimeError):
+                            await client.ws.send_str(env.model_dump_json())
+
+                await container.brain.run_turn(
                     owner_sub=client.claim.sub,
                     session_id=session_id,
-                    role="user",
-                    content=clean_text,
+                    user_text=clean_text,
                     attachments=attachments,
-                    message_id=user_msg_id,
-                )
-                resolved_sid = session_summary.id
-                await self._send(
-                    client.ws,
-                    "chat_start",
-                    ChatStartPayload(message_id=user_msg_id, role="user", text=clean_text),
-                    session_id=resolved_sid,
-                )
-
-                reply_msg_id = uuid.uuid4().hex
-                snap = container.emotions.apply_stimulus(clean_text)
-                reply_text = f"Acknowledged: {clean_text}" if clean_text else "Ready."
-                await self._send(
-                    client.ws,
-                    "chat_token",
-                    ChatTokenPayload(
-                        message_id=reply_msg_id,
-                        token=reply_text,
-                        emotion=snap.dominant_emotion,
-                    ),
-                    session_id=resolved_sid,
-                )
-                await container.messages.append_message(
-                    owner_sub=client.claim.sub,
-                    session_id=resolved_sid,
-                    role="assistant",
-                    content=reply_text,
-                    emotion=snap.dominant_emotion,
-                    message_id=reply_msg_id,
-                )
-                await self._send(
-                    client.ws,
-                    "chat_end",
-                    ChatEndPayload(
-                        message_id=reply_msg_id,
-                        role="assistant",
-                        text=reply_text,
-                        emotion=snap.dominant_emotion,
-                    ),
-                    session_id=resolved_sid,
-                )
-                await self.broadcast_envelope(
-                    make_envelope(
-                        "emotion_sync",
-                        container.emotions.to_sync_payload(),
-                        session_id=resolved_sid,
-                    )
+                    emit=_emit,
                 )
         except asyncio.CancelledError:
             logger.info("Cancelled active WebSocket turn %s", turn_id)

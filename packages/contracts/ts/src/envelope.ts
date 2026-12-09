@@ -23,6 +23,7 @@ export const EnvelopeTypeSchema = z.enum([
   'chat_start',
   'chat_token',
   'chat_end',
+  'audio_chunk',
   'emotion_sync',
   'tool_request',
   'tool_response',
@@ -179,6 +180,20 @@ export const StateEnvelopeSchema = EnvelopeHeaderSchema.extend({
     .strict(),
 }).strict();
 
+export const AudioChunkEnvelopeSchema = EnvelopeHeaderSchema.extend({
+  type: z.literal('audio_chunk'),
+  payload: z
+    .object({
+      message_id: z.string().min(1),
+      seq: z.number().int().min(0),
+      mime_type: z.string().min(1),
+      data_b64: z.string(),
+      amplitude: z.number().min(0).max(1),
+      is_final: z.boolean(),
+    })
+    .strict(),
+}).strict();
+
 export const ErrorEnvelopeSchema = EnvelopeHeaderSchema.extend({
   type: z.literal('error'),
   payload: z
@@ -199,6 +214,7 @@ export const RealtimeEnvelopeSchema = z.discriminatedUnion('type', [
   ChatStartEnvelopeSchema,
   ChatTokenEnvelopeSchema,
   ChatEndEnvelopeSchema,
+  AudioChunkEnvelopeSchema,
   EmotionSyncEnvelopeSchema,
   ToolRequestEnvelopeSchema,
   ToolResponseEnvelopeSchema,
