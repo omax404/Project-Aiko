@@ -1,7 +1,6 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.pyd
 *.egg-info/
 .venv*/
@@ -19,36 +18,23 @@ dist/
 dist_installer/
 
 # Rust / Tauri
-aiko-app/src-tauri/target/
-aiko-app/src-tauri/bin/neural_hub-*.exe
+desktop/src-tauri/target/
+desktop/src-tauri/bin/neural_hub-*
+aiko-app/
 
-# IDEs
+# IDEs & OS
 .idea/
 .vscode/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
 *.swp
+.DS_Store
+Thumbs.db
 
-# Android
-android/local.properties
-android/.gradle/
-android/**/build/
-capture.png
-
-# Configuration & Live Secrets
-data/*
-!data/config.example.json
-!data/sandbox/.gitkeep
-!data/emotions.json
-!data/personas/
-!data/personas/default_aiko.j2
-# data/local_token.txt is excluded by data/* — never commit auth tokens
+# Configuration, Secrets & Runtime Data
+data/
 user_settings.json
-!user_settings.example.json
 .env
-.env.local
+.env.*
+!.env.example
 .aiko_secrets.json
 
 # Temporary / Local Outputs
@@ -59,11 +45,9 @@ user_settings.json
 err.txt
 out.txt
 nul
-scratch/perchance_*.png
-scratch/test_*.py
-scratch/inspect_*.py
+_to_delete/
 
-# Test / tooling artifacts
+# Test / Tooling Artifacts
 .coverage
 .coverage.*
 coverage.xml
@@ -74,10 +58,21 @@ htmlcov/
 bandit-report.json
 pytest-of-*/
 
+# Impeccable runtime artifacts (keep config.json, surfaces/, design.json, live/config.json)
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/config.local.json
+
+# Local Agent Harnesses
 .agents/
 .codex/
 .github/agents/
 .github/hooks/
 .github/skills/
-*.salive
-.kotlin/
+
+# Externalized Large Binary Assets (LFS / verified fetcher only)
+*.moc3
+*.pt
+*.mp4
+*.webm

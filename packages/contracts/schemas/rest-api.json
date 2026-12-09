@@ -1,0 +1,44 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Project Aiko Neural Hub Core Spine API",
+    "version": "3.0.0"
+  },
+  "paths": {
+    "/status": { "get": { "security": [], "summary": "Public service status, runtime metrics, and active port" } },
+    "/health": { "get": { "security": [], "summary": "Detailed subsystem readiness report without secret leaks" } },
+    "/token": { "get": { "security": [], "summary": "Loopback-only non-admin browser token (is_admin=false); rejects proxy headers" } },
+    "/ws": { "get": { "security": [], "summary": "WebSocket endpoint authenticated via first-frame auth message within 5s" } },
+    "/api/settings": {
+      "get": { "summary": "Read redacted AppSettings (requires is_admin=true)" },
+      "patch": { "summary": "Partially update AppSettings preserving masked secrets and verifying URL safety (requires is_admin=true)" }
+    },
+    "/api/settings/reload": { "post": { "summary": "Reload settings from disk (requires is_admin=true)" } },
+    "/api/sessions": {
+      "get": { "summary": "List owned chat sessions sorted by pinned and updated_at" },
+      "post": { "summary": "Create a new chat session" }
+    },
+    "/api/sessions/{session_id}": {
+      "patch": { "summary": "Rename or toggle pin on a chat session" },
+      "delete": { "summary": "Delete a chat session and cascade messages" }
+    },
+    "/api/sessions/{session_id}/messages": {
+      "get": { "summary": "Retrieve ordered message history for a session" }
+    },
+    "/api/sessions/{session_id}/export": {
+      "get": { "summary": "Export ordered session metadata and messages as JSON" }
+    },
+    "/api/reminders": {
+      "get": { "summary": "List owned reminders" },
+      "post": { "summary": "Create a new reminder" }
+    },
+    "/api/reminders/{reminder_id}": {
+      "delete": { "summary": "Delete an owned reminder" }
+    },
+    "/api/uploads": { "post": { "summary": "Upload a validated file to <data_dir>/uploads and return a signed URL" } },
+    "/uploads/{filename}": { "get": { "security": [], "summary": "Retrieve an uploaded file with valid HMAC exp+sig" } },
+    "/api/actions/log": { "get": { "summary": "Read persisted HITL action audit log entries (requires is_admin=true)" } },
+    "/api/actions/{action_id}/undo": { "post": { "summary": "Undo a reversible executed action (requires is_admin=true)" } },
+    "/api/emotions": { "get": { "summary": "Read current server-authoritative EmotionSnapshot" } }
+  }
+}

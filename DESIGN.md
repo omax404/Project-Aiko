@@ -107,61 +107,61 @@ components:
 
 ## Overview
 
-Project Aiko's visual language is **Warm Cyber-Sakura & Tactile Minimalist**. It rejects common AI tropes—such as neon purple chromatic halos, fake gridlines, gradient-masked headings, and unreadable 8px micro-labels. Instead, it balances high-clarity typography with physical tactile depth, subtle organic warmth, and accessible contrast.
+Project Aiko's visual language is **Warm Cyber-Sakura & Tactile Minimalist**. It rejects common AI tropes: neon purple chromatic halos, decorative tiled grids, gradient-masked headings, and unreadable micro-labels below `11px`. Instead, it balances high-clarity typography with physical tactile depth, subtle organic warmth, and accessible contrast.
 
 ## Colors
 
-- **Primary Accent (`#b49bf0`)**: An intentional, warm wisteria/sakura violet. Used sparingly for interactive affordances, active tabs, and primary action buttons.
-- **Deep Slate Backgrounds (`#0b0a10` → `#14121b` → `#1b1825`)**: Neutral deep carbon and dark obsidian surfaces that create natural depth without high-saturation purple backwashes.
+- **Primary Accent (`#b49bf0`)**: Intentional warm wisteria/sakura violet used sparingly for active tabs, focus indicators, and primary actions.
+- **Deep Slate Backgrounds (`#0b0a10` -> `#14121b` -> `#1b1825`)**: Neutral deep carbon surfaces creating natural depth without saturated purple backwashes.
 - **Text & Contrast Contracts**:
-  - `text-high` (`#f7f4fc`): High-contrast primary reading text (14:1 contrast ratio against base backgrounds).
-  - `text-medium` (`#c5bdd4`): Secondary descriptions and content paragraphs (8:1 contrast ratio).
-  - `text-muted` (`#948aab`): Metadata, timestamps, and active status labels (5:1 contrast ratio, strictly exceeding WCAG AA 4.5:1).
-  - Minimum functional text size: **11px**; minimum body/chat text size: **14px**.
+  - `text-high` (`#f7f4fc`): Primary reading ink (~14:1 contrast against base surfaces).
+  - `text-medium` (`#c5bdd4`): Secondary descriptions and body paragraphs (~8:1 contrast).
+  - `text-muted` (`#948aab`): Metadata, timestamps, and status labels (~5:1 contrast, exceeding WCAG AA 4.5:1).
+  - Minimum functional text size: **`11px`**; minimum body/chat text size: **`14px`–`15px`**.
 
 ## Typography
 
-- **Headings & Display**: Space Grotesk. Distinctive geometric character with editorial proportion, rendered in solid high-contrast ink (no gradient clipping).
-- **Body & Controls**: Inter. Crisp readability, natural line height (1.5–1.6), and clear optical tracking.
-- **Technical & Metrics**: JetBrains Mono. Tabular figures and telemetry in diagnostics and code blocks.
+- **Display & Headings**: `Sora` (self-hosted or clean geometric fallback), rendered in solid high-contrast ink with zero gradient clipping.
+- **Body & Controls**: `DM Sans`, crisp readability with `1.5–1.55` line height and clean optical tracking.
+- **Technical & Metrics**: `JetBrains Mono` with tabular numerals for diagnostics, telemetry, and code blocks.
 
 ## Layout
 
 - Desktop App operates in two responsive modes:
-  1. **Full Workspace**: Balanced 3-column layout (Collapsible Nav, Live2D Character Stage, Neural Chat / Diagnostic Dock).
-  2. **Floating Companion (Pet Mode)**: Compact borderless viewport with transparent backing, floating Live2D model, and minimal HUD.
-- The documentation / landing page uses single-column editorial sections with comfortable max-widths (`1120px`), generous breathing room (`48px–96px` vertical rhythm), and clear visual hierarchy.
+  1. **Full Workspace**: Balanced 3-zone layout (Collapsible Session Sidebar, Live2D Character Stage, Chat & Action/Diagnostic Dock).
+  2. **Floating Companion (Pet Mode)**: Compact transparent always-on-top viewport housing the Live2D model and minimal HUD controls.
+- Consistent spacing rhythm built on multiples of `4px` / `8px`.
 
 ## Elevation & Depth
 
-- **Tactile Borders**: 1px crisp hairlines (`rgba(247, 244, 252, 0.08)`) define boundaries rather than heavy neon drop-shadows.
-- **Directional Shadows**: Neutral vertical drop-shadows (`box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45)`) that simulate a physical overhead light source.
-- Zero-offset chromatic halos (e.g. `box-shadow: 0 0 20px #9b6bff`) are banned.
+- **Tactile Borders**: `1px` crisp hairlines (`rgba(247, 244, 252, 0.08)`) define boundaries rather than glow halos.
+- **Directional Shadows**: Neutral vertical drop-shadows (`box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45)`) simulating overhead light.
+- Zero-offset chromatic halos (such as `box-shadow: 0 0 20px #9b6bff`) are banned.
 
 ## Shapes
 
-- Smooth squircle-like radius curves:
+- Smooth squircle radius progression:
   - Small tags/badges: `6px`
   - Action buttons and inputs: `10px`
   - Component cards and dialogs: `16px`–`24px`
-- Consistent inner vs outer border-radius nesting: outer radius equals inner radius plus padding.
+- Consistent nesting: outer radius equals inner radius plus padding.
 
 ## Components
 
-- **Action Buttons**: Solid, tactile backgrounds with clear hover transitions (`140ms cubic-bezier(0.16, 1, 0.3, 1)`).
-- **Status Pills**: Pill indicators feature clean, steady green/amber/red indicators with real semantic text (no decorative fake infinite pulsing dots).
-- **Diagnostics Cards**: High-contrast tables with monospace telemetry and 1-click remediation triggers.
+- **Action Buttons**: Solid tactile fills with crisp hover/focus transitions (`140ms cubic-bezier(0.16, 1, 0.3, 1)`).
+- **Status Pills**: Steady green/amber/red indicators paired with clear semantic text (no decorative infinite pulsing dots).
+- **Diagnostics & Audit Cards**: Monospace tabular telemetry with explicit 1-click remediation or undo controls.
 
 ## Do's and Don'ts
 
 ### Do
-- Use solid, crisp white/cream colors on headings for maximum punch and legibility.
-- Keep all interactive labels and meta tags at 11px or higher.
-- Structure layouts with clear spacing rhythms (multiples of 8px).
-- Provide immediate visual feedback for all hover, active, and focus states.
+- Use solid crisp ink (`#f7f4fc`) on headings for maximum legibility.
+- Keep all interactive labels, badges, and metadata at `11px` (`0.6875rem`) or larger.
+- Style browser/webview defaults (selection, carets, custom scrollbars, focus rings) from the palette tokens.
+- Keep 60 FPS animation/audio ticks out of React state.
 
 ### Don't
 - Don't use `background-clip: text` gradient fills on headings.
-- Don't use decorative tiled grid backgrounds (`linear-gradient` lattices).
-- Don't use zero-offset neon glow halos on buttons or cards.
-- Don't saturate body copy with robotic em-dashes (`—`). Use crisp, concise sentence structure.
+- Don't use decorative tiled grid backgrounds or noise overlays.
+- Don't use zero-offset neon glow halos or inline `style={{...}}` sprawl.
+- Don't invent competing color palettes (`#e8a87c` gold, `#C9A8D9` legacy lavender, or pink-500).

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-aiko.local/contracts/settings.schema.json",
+  "title": "AikoAppSettings",
+  "description": "Single canonical configuration contract for Project Aiko v3.",
+  "type": "object",
+  "required": ["llm", "voice", "vision", "appearance", "memory"],
+  "additionalProperties": false,
+  "properties": {
+    "llm": {
+      "type": "object",
+      "required": ["provider", "url", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["ollama", "openai", "anthropic", "gemini", "openrouter", "custom"]
+        },
+        "url": { "type": "string", "maxLength": 2048 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "fallback_model": { "type": ["string", "null"], "maxLength": 256 },
+        "api_key": { "type": "string", "maxLength": 1024 },
+        "timeout_seconds": { "type": "integer", "minimum": 5, "maximum": 300 }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "required": ["enabled", "provider", "voice_id", "speed"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "provider": { "type": "string", "enum": ["pocket", "disabled"] },
+        "voice_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0 }
+      }
+    },
+    "vision": {
+      "type": "object",
+      "required": ["enabled", "provider", "model", "grid_overlay"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "provider": { "type": "string", "enum": ["ollama", "cloud", "disabled"] },
+        "model": { "type": "string", "maxLength": 256 },
+        "grid_overlay": { "type": "boolean" }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "required": ["theme_color", "avatar_scale", "dynamics_intensity", "show_animated_assets", "layout_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "theme_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "avatar_scale": { "type": "number", "minimum": 0.4, "maximum": 2.0 },
+        "dynamics_intensity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "show_animated_assets": { "type": "boolean" },
+        "layout_mode": { "type": "string", "enum": ["workspace", "pet"] }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "required": ["proactive_enabled", "proactive_interval_seconds", "instructions_enabled", "instructions"],
+      "additionalProperties": false,
+      "properties": {
+        "proactive_enabled": { "type": "boolean" },
+        "proactive_interval_seconds": { "type": "integer", "minimum": 10, "maximum": 3600 },
+        "instructions_enabled": { "type": "boolean" },
+        "instructions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

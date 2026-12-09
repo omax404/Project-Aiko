@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-aiko.local/contracts/realtime-envelope.schema.json",
+  "title": "AikoRealtimeEnvelope",
+  "description": "Canonical WebSocket frame envelope shared between Python backend and TypeScript desktop client.",
+  "type": "object",
+  "required": ["msg_id", "timestamp", "type", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "msg_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "timestamp": {
+      "type": "number",
+      "minimum": 0
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "auth",
+        "auth_ok",
+        "ping",
+        "pong",
+        "chat",
+        "branch",
+        "chat_start",
+        "chat_token",
+        "chat_end",
+        "emotion_sync",
+        "tool_request",
+        "tool_response",
+        "system",
+        "state",
+        "error"
+      ]
+    },
+    "session_id": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "auth" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["token"],
+            "additionalProperties": false,
+            "properties": {
+              "token": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "auth_ok" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["sub", "is_admin", "token_type"],
+            "additionalProperties": false,
+            "properties": {
+              "sub": { "type": "string", "minLength": 1 },
+              "is_admin": { "type": "boolean" },
+              "token_type": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["ping", "pong"] } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {}
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "chat" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string", "maxLength": 50000 },
+              "attachments": {
+                "type": "array",
+                "maxItems": 16,
+                "items": { "type": "string", "maxLength": 2048 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "branch" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["message_id", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "text": { "type": "string", "maxLength": 50000 },
+              "attachments": {
+                "type": "array",
+                "maxItems": 16,
+                "items": { "type": "string", "maxLength": 2048 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "chat_start" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["message_id", "role", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": { "type": "string", "minLength": 1 },
+              "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "chat_token" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["message_id", "token", "emotion"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": { "type": "string", "minLength": 1 },
+              "token": { "type": "string" },
+              "emotion": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "chat_end" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["message_id", "role", "text", "emotion"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": { "type": "string", "minLength": 1 },
+              "role": { "type": "string", "enum": ["assistant", "system"] },
+              "text": { "type": "string" },
+              "emotion": { "type": "string" },
+              "proactive": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "emotion_sync" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["chemicals", "baselines", "dominant_emotion", "is_flushing"],
+            "additionalProperties": false,
+            "properties": {
+              "chemicals": { "$ref": "#/$defs/chemicalAxes" },
+              "baselines": { "$ref": "#/$defs/chemicalAxes" },
+              "dominant_emotion": { "type": "string" },
+              "is_flushing": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "tool_request" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["request_id", "tool_name", "args", "args_hash", "expires_in_seconds"],
+            "additionalProperties": false,
+            "properties": {
+              "request_id": { "type": "string", "minLength": 1 },
+              "tool_name": { "type": "string", "minLength": 1 },
+              "args": { "type": "object" },
+              "args_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+              "expires_in_seconds": { "type": "integer", "minimum": 1, "maximum": 120 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "tool_response" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["request_id", "approved"],
+            "additionalProperties": false,
+            "properties": {
+              "request_id": { "type": "string", "minLength": 1 },
+              "approved": { "type": "boolean" },
+              "args_hash": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "system" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["action"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "type": "string", "enum": ["reload_config", "cancel_turn", "proactive_toggle"] },
+              "state": { "type": "boolean" },
+              "interval": { "type": "integer", "minimum": 10, "maximum": 3600 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "state" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "thinking": { "type": "boolean" },
+              "listening": { "type": "boolean" },
+              "info": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "error" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["code", "message"],
+            "additionalProperties": false,
+            "properties": {
+              "code": { "type": "string", "minLength": 1 },
+              "message": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "chemicalAxes": {
+      "type": "object",
+      "required": ["dopamine", "serotonin", "cortisol", "adrenaline", "oxytocin", "melatonin"],
+      "additionalProperties": false,
+      "properties": {
+        "dopamine": { "type": "number", "minimum": 0, "maximum": 1 },
+        "serotonin": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cortisol": { "type": "number", "minimum": 0, "maximum": 1 },
+        "adrenaline": { "type": "number", "minimum": 0, "maximum": 1 },
+        "oxytocin": { "type": "number", "minimum": 0, "maximum": 1 },
+        "melatonin": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}
