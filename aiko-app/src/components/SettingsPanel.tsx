@@ -45,19 +45,61 @@ async function saveSettingsToBackend(settings: any): Promise<void> {
       // Fall through to HTTP
     }
   }
+  const v3Patch = {
+    llm: settings.llm
+      ? {
+          provider: String(settings.llm.provider || 'custom').toLowerCase(),
+          url: settings.llm.url,
+          model: settings.llm.model,
+          ...(settings.llm.fallback_model ? { fallback_model: settings.llm.fallback_model } : {}),
+          ...(settings.llm.api_key !== undefined ? { api_key: settings.llm.api_key } : {}),
+        }
+      : undefined,
+    voice: settings.tts
+      ? {
+          enabled: Boolean(settings.tts.enabled),
+          voice_id: settings.tts.voice || 'alba',
+          speed: Number(settings.tts.speed || 1.0),
+        }
+      : undefined,
+    vision: settings.vision
+      ? {
+          enabled: Boolean(settings.vision.enabled),
+          model: settings.vision.model || 'minicpm-v',
+        }
+      : undefined,
+    appearance: settings.appearance
+      ? {
+          theme_color: settings.appearance.theme_color,
+          avatar_scale: settings.appearance.avatar_scale,
+          dynamics_intensity: settings.appearance.dynamics_intensity,
+          show_animated_assets: settings.appearance.show_animated_assets,
+        }
+      : undefined,
+    memory: settings.memory
+      ? {
+          proactive_enabled: Boolean(settings.memory.proactive_enabled),
+          proactive_interval_seconds: Number(settings.memory.proactive_interval_seconds || 180),
+          instructions_enabled: Boolean(settings.memory.instructions_enabled),
+          instructions: Array.isArray(settings.memory.instructions)
+            ? settings.memory.instructions.slice(0, 50)
+            : [],
+        }
+      : undefined,
+  };
   const hubUrl = await resolveHubUrl();
   let headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
   let res = await fetch(`${hubUrl}/api/settings`, {
-    method: 'POST',
+    method: 'PATCH',
     headers,
-    body: JSON.stringify(settings),
+    body: JSON.stringify(v3Patch),
   });
   if (res.status === 401 || res.status === 403) {
     headers = await getAuthHeaders({ 'Content-Type': 'application/json' }, true);
     res = await fetch(`${hubUrl}/api/settings`, {
-      method: 'POST',
+      method: 'PATCH',
       headers,
-      body: JSON.stringify(settings),
+      body: JSON.stringify(v3Patch),
     });
   }
   if (!res.ok) {
