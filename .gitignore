@@ -18,9 +18,9 @@ dist/
 dist_installer/
 
 # Rust / Tauri
-desktop/src-tauri/target/
-desktop/src-tauri/bin/neural_hub-*
-aiko-app/
+aiko-app/src-tauri/target/
+aiko-app/src-tauri/bin/neural_hub-*
+aiko-app/src-tauri/gen/
 
 # IDEs & OS
 .idea/
@@ -73,6 +73,9 @@ pytest-of-*/
 
 # Externalized Large Binary Assets (LFS / verified fetcher only)
 *.moc3
+*.can3
 *.pt
 *.mp4
 *.webm
+aiko-app/public/live2d/vivian/vivian.textures/
+aiko-app/public/stickers/
