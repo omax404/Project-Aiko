@@ -15,10 +15,10 @@ LayoutMode = Literal["workspace", "pet"]
 class LlmSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider: LlmProvider = "ollama"
-    url: str = Field(default="http://127.0.0.1:11434/api/chat", max_length=2048)
-    model: str = Field(default="gemma3:4b", min_length=1, max_length=256)
-    fallback_model: str | None = Field(default=None, max_length=256)
+    provider: LlmProvider = "custom"
+    url: str = Field(default="https://api.llm7.io/v1/chat/completions", max_length=2048)
+    model: str = Field(default="gemma-4-31b", min_length=1, max_length=256)
+    fallback_model: str | None = Field(default="gpt-oss-120b", max_length=256)
     api_key: str = Field(default="", max_length=1024)
     timeout_seconds: int = Field(default=60, ge=5, le=300)
 

@@ -68,7 +68,7 @@ async function saveSettingsToBackend(settings: any): Promise<void> {
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, onSave, onOpenDiagnostics }) => {
   const defaultSettings = {
-    llm: { url: 'http://127.0.0.1:11434/api/chat', model: 'gemma4:31b-cloud' },
+    llm: { url: 'https://api.llm7.io/v1/chat/completions', model: 'gemma-4-31b' },
     tts: { enabled: true, voice: 'vivian', speed: 0.9 },
     persona: { custom_prompt: '' },
     plugins: { discord_bot: false, discord_token: '', telegram_bot: false, telegram_token: '', twitch_bot: false, twitch_token: '', twitch_channel: '', twitch_username: '', hermes_agent: true, deepcrawl_url: 'https://api.deepcrawl.dev', deepcrawl_key: '' },
@@ -565,13 +565,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                     <label className="text-[12px] font-medium text-[#9a8f7e]">Quick Presets</label>
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { name: 'Ollama Cloud', provider: 'Ollama', url: 'http://127.0.0.1:11434/api/chat', model: 'gemma4:31b-cloud' },
-                        { name: 'OpenRouter', provider: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'anthropic/claude-3.5-sonnet' },
-                        { name: 'OpenAI', provider: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o' },
-                        { name: 'Gemini', provider: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-1.5-flash' },
-                        { name: 'DeepSeek', provider: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
-                        { name: 'Groq', provider: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
-                        { name: 'Ollama Local', provider: 'Ollama', url: 'http://127.0.0.1:11434/api/chat', model: 'gemma4:31b-cloud' },
+                        { name: 'LLM7.io (Free, No Key)', provider: 'custom', url: 'https://api.llm7.io/v1/chat/completions', model: 'gemma-4-31b' },
+                        { name: 'Groq (Free 1k/day)', provider: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
+                        { name: 'AI Studio (Free 1.5k/day)', provider: 'gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-3.7-flash' },
+                        { name: 'OpenRouter (Free)', provider: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' },
+                        { name: 'DeepSeek', provider: 'custom', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
+                        { name: 'Ollama Local', provider: 'ollama', url: 'http://127.0.0.1:11434/api/chat', model: 'gemma3:4b' },
                       ].map((preset) => (
                         <button
                           key={preset.name}
@@ -617,7 +616,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                         onChange={e => setSettings({...settings, llm: {...settings.llm, model: e.target.value}})}
                         aria-label="Model Name"
                       />
-                      <p className="text-[10.5px] text-[#5a5248]">E.g., gemma4:31b-cloud, gpt-4o</p>
+                      <p className="text-[10.5px] text-[#5a5248]">E.g., gemma-4-31b, gpt-oss-120b, gemini-3.7-flash</p>
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[12px] font-medium text-[#9a8f7e]">Backup / Fallback Model</label>

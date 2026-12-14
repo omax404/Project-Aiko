@@ -10,10 +10,23 @@ interface ModelList {
   local_reachable: boolean;
 }
 
+const FREE_MODEL_PRESETS: Record<string, { provider: string; url: string }> = {
+  'gemma-4-31b': { provider: 'custom', url: 'https://api.llm7.io/v1/chat/completions' },
+  'gpt-oss-120b': { provider: 'custom', url: 'https://api.llm7.io/v1/chat/completions' },
+  'minimax-m2.7': { provider: 'custom', url: 'https://api.llm7.io/v1/chat/completions' },
+  'openai/gpt-oss-120b': { provider: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions' },
+  'qwen/qwen3-8-27b': { provider: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions' },
+  'gemini-3.7-flash': {
+    provider: 'gemini',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+  },
+  'openrouter/free': { provider: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions' },
+  'gemma3:4b': { provider: 'ollama', url: 'http://127.0.0.1:11434/api/chat' },
+};
+
 /**
- * Chat-bar model picker. Pick the main model (local or cloud, such as
- * gemma4:31b-cloud) and a backup model that Aiko switches to automatically
- * when the main one cannot answer (for example when the cloud is down).
+ * Chat-bar model picker. Pick a free zero-signup cloud model (LLM7.io gemma-4-31b,
+ * Groq, Google AI Studio, OpenRouter) or local Ollama, plus an automatic backup model.
  */
 export function ModelPicker({ fallbackLabel, icon }: { fallbackLabel: string; icon: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -53,10 +66,12 @@ export function ModelPicker({ fallbackLabel, icon }: { fallbackLabel: string; ic
     setStatus('');
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const preset = patch.model ? FREE_MODEL_PRESETS[patch.model] : undefined;
+      const llmPatch = preset ? { ...patch, ...preset } : patch;
       const res = await fetch(`${getHubUrl()}/api/settings`, {
-        method: 'POST',
+        method: 'PATCH',
         headers,
-        body: JSON.stringify({ llm: patch }),
+        body: JSON.stringify({ llm: llmPatch }),
       });
       if (!res.ok) {
         throw new Error(res.status === 403 ? 'Open the Aiko desktop app to change models' : `HTTP ${res.status}`);

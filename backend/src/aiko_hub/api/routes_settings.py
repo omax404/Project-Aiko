@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from json import JSONDecodeError
 
 from aiohttp import web
@@ -46,8 +47,36 @@ async def handle_reload_settings(request: web.Request) -> web.Response:
     return web.Response(text=reloaded.model_dump_json(), content_type="application/json")
 
 
+_FREE_MODEL_CATALOG: tuple[str, ...] = (
+    "gemma-4-31b",
+    "gpt-oss-120b",
+    "minimax-m2.7",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3-8-27b",
+    "gemini-3.7-flash",
+    "openrouter/free",
+    "gemma3:4b",
+)
+
+
+async def handle_get_models(request: web.Request) -> web.Response:
+    """GET /api/models: Return active model, fallback, and curated free presets."""
+    container = request.app[CONTAINER_KEY]
+    cfg = container.settings.get_redacted().llm
+    models = list(dict.fromkeys([cfg.model, *_FREE_MODEL_CATALOG]))
+    payload = {
+        "current": cfg.model,
+        "fallback": cfg.fallback_model or "",
+        "models": models,
+        "local_reachable": cfg.provider == "ollama",
+    }
+    return web.Response(text=json.dumps(payload), content_type="application/json")
+
+
 def register_settings_routes(app: web.Application) -> None:
-    """Attach admin settings endpoints to app router."""
+    """Attach admin settings and model catalog endpoints to app router."""
+    app.router.add_get("/api/models", handle_get_models)
     app.router.add_get("/api/settings", handle_get_settings)
     app.router.add_patch("/api/settings", handle_patch_settings)
+    app.router.add_post("/api/settings", handle_patch_settings)
     app.router.add_post("/api/settings/reload", handle_reload_settings)
