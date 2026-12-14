@@ -20,8 +20,11 @@ const BOUND_PARAMETER_IDS = [
   'ParamBodyAngleX', 'PARAM_BODY_ANGLE_X', 'ParamBodyAngleY', 'PARAM_BODY_ANGLE_Y',
   'ParamBodyAngleZ', 'PARAM_BODY_ANGLE_Z', 'ParamBreath', 'PARAM_BREATH',
   'ParamCheek', 'PARAM_CHEEK',
-  'Paramqq', 'Param7', 'Param8', 'Param9', 'Param10', 'Param11', 'Param12', 'Param15',
-  'Param149', 'Param150', 'Param144', 'Param145', 'Param146', 'Param148', 'Param132',
+  'Paramqq', 'Param7', 'Param8', 'Param9', 'Param10', 'Param11', 'Param12', 'Param13', 'Param15', 'Param16',
+  'Param135', 'Param149', 'Param150', 'Param144', 'Param145', 'Param146', 'Param148', 'Param132',
+  'ParamA', 'ParamI', 'ParamU', 'ParamE', 'ParamO',
+  'Paramstsx', 'Paramstz', 'Paramtj1', 'Paramtj2', 'Paramjj', 'Paramjj2', 'Paramsqh',
+  'Paramhbx', 'Paramhby',
 ];
 
 export interface ParameterMetadata {
@@ -54,6 +57,15 @@ export class ParamBinder {
     this.springs.register('shoulderY', 0, 9);
     this.springs.register('hipX', 0, 7);
     this.springs.register('lean', 0, 6);
+    this.springs.register('vowelA', 0, 24);
+    this.springs.register('vowelI', 0, 24);
+    this.springs.register('vowelU', 0, 24);
+    this.springs.register('vowelE', 0, 24);
+    this.springs.register('vowelO', 0, 24);
+    this.springs.register('torsoFloat', 0, 7);
+    this.springs.register('legL', 0, 6);
+    this.springs.register('legR', 0, 6);
+    this.springs.register('handSway', 0, 7);
     this.refreshParameters(model);
   }
 
@@ -143,7 +155,8 @@ export class ParamBinder {
     isTalking: boolean,
     mouthAmplitude: number,
     dt?: number,
-    vowelFormOffset: number = 0
+    vowelFormOffset: number = 0,
+    vowelWeights?: { a: number; i: number; u: number; e: number; o: number }
   ): void {
     if (!coreModel) return;
 
@@ -183,9 +196,12 @@ export class ParamBinder {
     this.applyValue(coreModel, 'ParamEyeROpen', eyeRVal);
     this.applyValue(coreModel, 'PARAM_EYE_R_OPEN', eyeRVal);
 
-    // Eye Smile (coupled gently with happy speech and blink squint)
-    const blinkSquint = (1.0 - idle.eyeLOpenOffset) * 0.15;
-    const targetEyeSmile = Math.max(0.0, Math.min(1.0, (expression.eyeSmile || 0) + blinkSquint + g('ParamEyeLSmile')));
+    // Eye Smile (coupled gently with happy speech, warm idle micro-smile, and blink squint)
+    const blinkSquint = (1.0 - idle.eyeLOpenOffset) * 0.16;
+    const targetEyeSmile = Math.max(
+      0.0,
+      Math.min(1.0, (expression.eyeSmile || 0) + (idle.idleSmileMicro || 0) + blinkSquint + g('ParamEyeLSmile'))
+    );
     const eyeSmileVal = this.smooth('eyeSmile', targetEyeSmile, dt);
     this.applyValue(coreModel, 'ParamEyeLSmile', eyeSmileVal);
     this.applyValue(coreModel, 'ParamEyeRSmile', eyeSmileVal);
@@ -227,9 +243,21 @@ export class ParamBinder {
     this.applyValue(coreModel, 'ParamMouthOpenY', lipSyncMouthOpen);
     this.applyValue(coreModel, 'PARAM_MOUTH_OPEN_Y', lipSyncMouthOpen);
 
-    // Pout parameter for pouty expression
+    // True 5-vowel blendshapes (Vivian ParamA / ParamI / ParamU / ParamE / ParamO)
+    const vw = isTalking && vowelWeights ? vowelWeights : { a: 0, i: 0, u: 0, e: 0, o: 0 };
+    this.applyValue(coreModel, 'ParamA', this.smooth('vowelA', vw.a * lipSyncMouthOpen, dt));
+    this.applyValue(coreModel, 'ParamI', this.smooth('vowelI', vw.i * lipSyncMouthOpen, dt));
+    this.applyValue(coreModel, 'ParamU', this.smooth('vowelU', vw.u * lipSyncMouthOpen, dt));
+    this.applyValue(coreModel, 'ParamE', this.smooth('vowelE', vw.e * lipSyncMouthOpen, dt));
+    this.applyValue(coreModel, 'ParamO', this.smooth('vowelO', vw.o * lipSyncMouthOpen, dt));
+
+    // Pout, cheek puff, and playful smirk micro-expressions
     const poutTarget = expression.name === 'pouty' ? 0.65 : 0;
+    const puffTarget = expression.name === 'pouty' || expression.name === 'shy' ? 0.35 : 0;
+    const smirkTarget = expression.name === 'flirty' ? 0.55 : 0;
     this.applyValue(coreModel, 'Param15', poutTarget);
+    this.applyValue(coreModel, 'Param16', puffTarget);
+    this.applyValue(coreModel, 'Param13', smirkTarget);
 
     // 5. Body Sway & Secondary Kinematics (BodyAngleX/Y/Z, Shoulders, Hips, Forward Lean)
     const targetBodyX = (expression.headTiltX * 6.0) + (gaze.x * 3.5) + idle.bodyXOffset + g('ParamBodyAngleX');
@@ -257,6 +285,17 @@ export class ParamBinder {
     this.applyValue(coreModel, 'Param10', hipX);
     this.applyValue(coreModel, 'Param12', -bodyZVal * 0.2);
     this.applyValue(coreModel, 'Paramqq', leanVal);
+
+    // Sitting pose secondary kinematics (vertical float, leg/toe sway, umbrella hand, head-bow)
+    this.applyValue(coreModel, 'Paramstsx', this.smooth('torsoFloat', idle.torsoFloatY || 0, dt));
+    this.applyValue(coreModel, 'Paramstz', idle.torsoRollZ || 0);
+    this.applyValue(coreModel, 'Paramtj1', this.smooth('legL', idle.legSwayL || 0, dt));
+    this.applyValue(coreModel, 'Paramtj2', this.smooth('legR', idle.legSwayR || 0, dt));
+    this.applyValue(coreModel, 'Paramjj', idle.toeTapL || 0);
+    this.applyValue(coreModel, 'Paramjj2', idle.toeTapR || 0);
+    this.applyValue(coreModel, 'Paramsqh', this.smooth('handSway', idle.handSway || 0, dt));
+    this.applyValue(coreModel, 'Paramhbx', idle.umbrellaAccentX || 0);
+    this.applyValue(coreModel, 'Paramhby', idle.umbrellaAccentY || 0);
 
     // 6. Breathing
     this.applyValue(coreModel, 'ParamBreath', idle.breathOffset);

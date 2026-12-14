@@ -51,25 +51,50 @@ const DEFAULT_CHEMISTRY: NeuromodulatorState = {
 function computeSpeechArticulation(
   text: string,
   nowSec: number
-): { syntheticAmp: number; vowelForm: number } {
-  if (!text) return { syntheticAmp: 0, vowelForm: 0 };
+): {
+  syntheticAmp: number;
+  vowelForm: number;
+  vowelWeights: { a: number; i: number; u: number; e: number; o: number };
+} {
+  const zeroVowels = { a: 0, i: 0, u: 0, e: 0, o: 0 };
+  if (!text) return { syntheticAmp: 0, vowelForm: 0, vowelWeights: zeroVowels };
   const clean = text.replace(/[*_~`#[\]()<>]/g, '').trim();
-  if (!clean) return { syntheticAmp: 0, vowelForm: 0 };
+  if (!clean) return { syntheticAmp: 0, vowelForm: 0, vowelWeights: zeroVowels };
 
   // Scan along the tail of the spoken text at ~13 chars/sec
   const idx = Math.min(clean.length - 1, Math.floor((nowSec * 13) % Math.max(1, Math.min(clean.length, 48))));
   const ch = (clean[clean.length - 1 - idx] || '').toLowerCase();
 
   let vowelForm = 0;
-  let charEnergy = 0.32;
-  if (ch === 'a' || ch === 'e' || ch === 'i') {
-    vowelForm = 0.28;
-    charEnergy = 0.52;
-  } else if (ch === 'o' || ch === 'u' || ch === 'w') {
+  let charEnergy = 0.36;
+  const vowelWeights = { a: 0.25, i: 0, u: 0, e: 0, o: 0 };
+  if (ch === 'a') {
+    vowelForm = 0.32;
+    charEnergy = 0.62;
+    vowelWeights.a = 1.0;
+  } else if (ch === 'e') {
+    vowelForm = 0.26;
+    charEnergy = 0.54;
+    vowelWeights.a = 0.15;
+    vowelWeights.e = 0.95;
+  } else if (ch === 'i') {
+    vowelForm = 0.22;
+    charEnergy = 0.48;
+    vowelWeights.a = 0.05;
+    vowelWeights.i = 0.95;
+  } else if (ch === 'o') {
+    vowelForm = -0.32;
+    charEnergy = 0.58;
+    vowelWeights.a = 0.1;
+    vowelWeights.o = 0.95;
+  } else if (ch === 'u' || ch === 'w') {
     vowelForm = -0.28;
-    charEnergy = 0.46;
+    charEnergy = 0.50;
+    vowelWeights.a = 0.05;
+    vowelWeights.u = 0.95;
   } else if (' .,!?;:—-\n'.includes(ch)) {
     charEnergy = 0.04;
+    vowelWeights.a = 0;
   }
 
   // Multi-sine syllable envelope (~5.5 Hz jaw cadence)
@@ -80,6 +105,7 @@ function computeSpeechArticulation(
   return {
     syntheticAmp: charEnergy * syllableWave,
     vowelForm,
+    vowelWeights,
   };
 }
 
@@ -239,10 +265,10 @@ export function useLive2DExpression(
       // 3. Layer 4: Expression Cross-Fade Blender
       const blendedExpression = expressionBlenderRef.current.update(dt);
 
-      // 4. Layer 5: Lip-Sync Attack/Release Envelope + Vowel Formant Synthesis
-      const { syntheticAmp, vowelForm } = liveTalking
+      // 4. Layer 5: Lip-Sync Attack/Release Envelope + 5-Vowel Formant Synthesis
+      const { syntheticAmp, vowelForm, vowelWeights } = liveTalking
         ? computeSpeechArticulation(activeText, now / 1000.0)
-        : { syntheticAmp: 0, vowelForm: 0 };
+        : { syntheticAmp: 0, vowelForm: 0, vowelWeights: { a: 0, i: 0, u: 0, e: 0, o: 0 } };
       const effectiveTargetAmp = liveRawAmp > 0.02 ? liveRawAmp : syntheticAmp;
 
       const attackRate = 28.0;  // Fast attack on phoneme onset
@@ -256,7 +282,7 @@ export function useLive2DExpression(
       // 5. Layer 6: One-Shot Gesture Reaction Layer
       const gestureOffsets = gestureControllerRef.current.update(dt);
 
-      // 6. Bind all 6 layers onto Live2D core parameters
+      // 6. Bind all 6 layers onto Live2D core parameters BEFORE physics.evaluate()
       const coreModel = model.internalModel?.coreModel || model;
       if (coreModel && binderRef.current) {
         binderRef.current.bind(
@@ -268,22 +294,25 @@ export function useLive2DExpression(
           liveTalking,
           smoothedAmplitudeRef.current,
           dt,
-          vowelForm
+          vowelForm,
+          vowelWeights
         );
       }
     };
 
     const internalModel = model.internalModel;
     if (internalModel && typeof internalModel.on === 'function') {
-      const onBeforeModelUpdate = () => {
+      // CRITICAL: Hook `afterMotionUpdate` so every procedural head tilt, breath, and sway
+      // runs BEFORE `physics.evaluate(model, dt)` — unlocking full hair, ribbon & cloth physics!
+      const onAfterMotionUpdate = () => {
         stepFrame(performance.now());
       };
-      internalModel.on('beforeModelUpdate', onBeforeModelUpdate);
+      internalModel.on('afterMotionUpdate', onAfterMotionUpdate);
       return () => {
         if (typeof internalModel.off === 'function') {
-          internalModel.off('beforeModelUpdate', onBeforeModelUpdate);
+          internalModel.off('afterMotionUpdate', onAfterMotionUpdate);
         } else if (typeof internalModel.removeListener === 'function') {
-          internalModel.removeListener('beforeModelUpdate', onBeforeModelUpdate);
+          internalModel.removeListener('afterMotionUpdate', onAfterMotionUpdate);
         }
       };
     }

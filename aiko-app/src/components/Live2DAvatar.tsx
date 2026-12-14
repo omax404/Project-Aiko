@@ -68,7 +68,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
   const [loaded, setLoaded] = useState(false);
 
   // Hook driving autonomous expression physics, blink, saccade, breathing, boba, and vowel lip sync loops
-  const { triggerExpression, playGesture } = useLive2DExpression(modelRef, currentChemicals, {
+  const { triggerExpression, playGesture, setGaze } = useLive2DExpression(modelRef, currentChemicals, {
     loaded,
     isThinking,
     isTalking,
@@ -76,8 +76,37 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     emotion,
   });
 
-  const sayHello = () => {
-    triggerExpression('happy', 0.82, 600);
+  // Smooth global cursor gaze tracking (zero React re-renders; updates spring target ref directly)
+  useEffect(() => {
+    if (!loaded) return;
+    const handlePointerMove = (ev: PointerEvent) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const faceCenterX = rect.left + rect.width * 0.5;
+      const faceCenterY = rect.top + rect.height * 0.34;
+      const nx = (ev.clientX - faceCenterX) / Math.max(rect.width * 0.65, 220);
+      const ny = -(ev.clientY - faceCenterY) / Math.max(rect.height * 0.65, 220);
+      setGaze(nx, ny);
+    };
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [loaded, setGaze]);
+
+  const handleAvatarInteract = (ev?: React.MouseEvent<HTMLDivElement>) => {
+    if (ev && canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const relY = rect.height > 0 ? (ev.clientY - rect.top) / rect.height : 0.5;
+      if (relY < 0.38) {
+        // Head-pat zone: warm blush + happy eye-smile + affectionate tilt
+        triggerExpression('shy', 0.9, 450);
+        playGesture('nod');
+        requestMotion(modelRef.current, 'greet');
+        return;
+      }
+    }
+    triggerExpression('happy', 0.85, 500);
     playGesture('greet');
     requestMotion(modelRef.current, 'greet');
   };
@@ -319,11 +348,11 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive ? 'Say hello to Aiko' : undefined}
-      onClick={interactive ? sayHello : undefined}
+      onClick={interactive ? (ev) => handleAvatarInteract(ev) : undefined}
       onKeyDown={interactive ? (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          sayHello();
+          handleAvatarInteract();
         }
       } : undefined}
     >

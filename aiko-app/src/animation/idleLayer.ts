@@ -26,6 +26,17 @@ export interface IdleOutputs {
   tearLVal: number;
   tearRVal: number;
   bobaWobble: number;
+  // Vivian full sitting-pose & accessory kinematics
+  torsoFloatY: number;
+  torsoRollZ: number;
+  legSwayL: number;
+  legSwayR: number;
+  toeTapL: number;
+  toeTapR: number;
+  handSway: number;
+  umbrellaAccentX: number;
+  umbrellaAccentY: number;
+  idleSmileMicro: number;
 }
 
 export class IdleLayer {
@@ -121,37 +132,37 @@ export class IdleLayer {
     const shapedBreath = normalizedBreath * normalizedBreath * (3 - 2 * normalizedBreath);
     const breathOffset = shapedBreath * breathDepth;
 
-    // 2. Continuous Multi-Harmonic Drift + Critically-Damped Posture Shifts
+    // 2. Continuous Multi-Harmonic Drift + Critically-Damped Posture Shifts (VTuber-grade range)
     this.swayTimer += safeDt;
     if (this.swayTimer >= this.nextSwayTime) {
       this.swayTimer = 0;
-      this.nextSwayTime = 4.5 + Math.random() * 3.5;
+      this.nextSwayTime = 3.2 + Math.random() * 3.0;
 
-      this.targetSwayX = (Math.random() - 0.5) * 3.2; // degrees
-      this.targetSwayY = (Math.random() - 0.5) * 2.4;
-      this.targetSwayZ = (Math.random() - 0.5) * 2.2;
+      this.targetSwayX = (Math.random() - 0.5) * 14.0; // graceful ±7 deg yaw
+      this.targetSwayY = (Math.random() - 0.5) * 9.0;  // graceful ±4.5 deg pitch
+      this.targetSwayZ = (Math.random() - 0.5) * 11.5; // expressive ±5.75 deg head tilt
     }
 
-    // Critically damped low-omega spring (omega = 1.8) for velvety posture transitions
+    // Critically damped low-omega spring for velvety posture transitions
     [this.currentSwayX, this.velocitySwayX] = this.stepSpring(
       this.currentSwayX,
       this.velocitySwayX,
       this.targetSwayX,
-      1.8,
+      1.6,
       safeDt
     );
     [this.currentSwayY, this.velocitySwayY] = this.stepSpring(
       this.currentSwayY,
       this.velocitySwayY,
       this.targetSwayY,
-      1.6,
+      1.5,
       safeDt
     );
     [this.currentSwayZ, this.velocitySwayZ] = this.stepSpring(
       this.currentSwayZ,
       this.velocitySwayZ,
       this.targetSwayZ,
-      1.5,
+      1.4,
       safeDt
     );
 
@@ -203,31 +214,43 @@ export class IdleLayer {
     this.currentGazeX += (this.targetGazeX - this.currentGazeX) * saccadeBlend;
     this.currentGazeY += (this.targetGazeY - this.currentGazeY) * saccadeBlend;
 
-    // 5. Multi-Harmonic Organic Motion + Speech Conversational Cadence
-    this.noisePhase += safeDt * 1.4;
+    // 5. Multi-Harmonic Organic Motion (golden-ratio frequencies prevent robotic looping)
+    this.noisePhase += safeDt * 1.15;
     const harmonicX =
-      Math.sin(this.noisePhase * 0.9) * 0.85 +
-      Math.sin(this.noisePhase * 2.1 + 1.3) * 0.28;
+      Math.sin(this.noisePhase * 0.85) * 2.6 +
+      Math.sin(this.noisePhase * 1.618 + 1.3) * 1.1;
     const harmonicY =
-      Math.cos(this.noisePhase * 0.75) * 0.65 +
-      Math.sin(this.noisePhase * 1.7 + 0.5) * 0.22;
+      Math.cos(this.noisePhase * 0.65) * 1.8 +
+      Math.sin(this.noisePhase * 1.382 + 0.5) * 0.8;
     const harmonicZ =
-      Math.sin(this.noisePhase * 0.55 + 0.8) * 0.95 +
-      Math.cos(this.noisePhase * 1.3) * 0.3;
+      Math.sin(this.noisePhase * 0.52 + 0.8) * 2.8 +
+      Math.cos(this.noisePhase * 1.12) * 1.0;
 
-    // Subtle conversational head/body cadence when speaking
-    const speechActive = Math.min(1.0, mouthAmplitude * 1.4);
-    const speechNodY = speechActive * Math.sin(this.time * 7.5) * 1.6;
-    const speechTiltZ = speechActive * Math.cos(this.time * 4.2) * 1.1;
-    const speechYawX = speechActive * Math.sin(this.time * 3.1) * 0.9;
+    // Expressive conversational head/body cadence when speaking
+    const speechActive = Math.min(1.0, mouthAmplitude * 1.5);
+    const speechNodY = speechActive * Math.sin(this.time * 7.2) * 3.4;
+    const speechTiltZ = speechActive * Math.cos(this.time * 3.9) * 2.6;
+    const speechYawX = speechActive * Math.sin(this.time * 2.8) * 2.2;
 
-    // Secondary feature outputs
-    const bobaWobble = Math.sin(this.time * 3.6) * (dopamine * 0.12 + mouthAmplitude * 0.18);
+    // Secondary feature & sitting-pose kinematics
+    const bobaWobble = Math.sin(this.time * 3.4) * (0.08 + dopamine * 0.14 + mouthAmplitude * 0.22);
     const jitterVal = cortisol > 0.68 ? Math.sin(this.time * 18.0) * 0.12 : 0;
     const tearVal = cortisol > 0.75 ? Math.sin(this.time * 2.0) * 0.4 + 0.4 : 0;
 
+    const torsoFloatY = rawBreath * 0.35 + Math.sin(this.time * 0.62) * 0.12;
+    const torsoRollZ = Math.sin(this.time * 0.48 + 0.4) * 0.25 + speechTiltZ * 0.04;
+    // Gentle sitting crossed-leg & toe rhythm
+    const legSwayL = Math.sin(this.time * 0.72) * 0.18 + Math.sin(this.time * 1.44 + 0.6) * 0.06;
+    const legSwayR = Math.sin(this.time * 0.58 + 1.7) * 0.14;
+    const toeTapL = Math.max(0, Math.sin(this.time * 1.35)) * 0.22 * (0.5 + dopamine * 0.5);
+    const toeTapR = Math.max(0, Math.sin(this.time * 1.05 + 1.4)) * 0.16;
+    const handSway = Math.sin(this.time * 0.85 + 0.9) * 0.22 + rawBreath * 0.14;
+    const umbrellaAccentX = Math.sin(this.time * 0.55) * 0.2;
+    const umbrellaAccentY = rawBreath * 0.18;
+    const idleSmileMicro = Math.max(0, Math.sin(this.time * 0.38)) * 0.16 * (0.4 + dopamine * 0.6);
+
     const totalAngleX = this.currentSwayX + harmonicX + speechYawX;
-    const totalAngleY = this.currentSwayY + rawBreath * 0.95 + harmonicY + speechNodY;
+    const totalAngleY = this.currentSwayY + rawBreath * 1.65 + harmonicY + speechNodY;
     const totalAngleZ = this.currentSwayZ + harmonicZ + speechTiltZ;
 
     return {
@@ -238,16 +261,26 @@ export class IdleLayer {
       angleXOffset: totalAngleX,
       angleYOffset: totalAngleY,
       angleZOffset: totalAngleZ,
-      bodyXOffset: totalAngleX * 0.38,
-      bodyYOffset: rawBreath * 0.55 + speechNodY * 0.25,
-      bodyZOffset: totalAngleZ * 0.32,
-      shoulderYOffset: rawBreath * 0.75,
-      hipXOffset: -totalAngleX * 0.2,
+      bodyXOffset: totalAngleX * 0.46,
+      bodyYOffset: rawBreath * 1.15 + speechNodY * 0.35,
+      bodyZOffset: totalAngleZ * 0.42,
+      shoulderYOffset: rawBreath * 1.15,
+      hipXOffset: -totalAngleX * 0.24,
       breathOffset,
       jitterVal,
       tearLVal: tearVal,
       tearRVal: tearVal,
       bobaWobble,
+      torsoFloatY,
+      torsoRollZ,
+      legSwayL,
+      legSwayR,
+      toeTapL,
+      toeTapR,
+      handSway,
+      umbrellaAccentX,
+      umbrellaAccentY,
+      idleSmileMicro,
     };
   }
 }
