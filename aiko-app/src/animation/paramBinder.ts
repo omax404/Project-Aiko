@@ -23,7 +23,7 @@ const BOUND_PARAMETER_IDS = [
   'Paramqq', 'Param7', 'Param8', 'Param9', 'Param10', 'Param11', 'Param12', 'Param13', 'Param15', 'Param16',
   'Param135', 'Param149', 'Param150', 'Param144', 'Param145', 'Param146', 'Param148', 'Param132',
   'ParamA', 'ParamI', 'ParamU', 'ParamE', 'ParamO',
-  'Paramstsx', 'Paramstz', 'Paramtj1', 'Paramtj2', 'Paramjj', 'Paramjj2', 'Paramsqh',
+  'Paramjj', 'Paramjj2', 'Paramsqh',
   'Paramhbx', 'Paramhby',
 ];
 
@@ -286,11 +286,7 @@ export class ParamBinder {
     this.applyValue(coreModel, 'Param12', -bodyZVal * 0.2);
     this.applyValue(coreModel, 'Paramqq', leanVal);
 
-    // Sitting pose secondary kinematics (vertical float, leg/toe sway, umbrella hand, head-bow)
-    this.applyValue(coreModel, 'Paramstsx', this.smooth('torsoFloat', idle.torsoFloatY || 0, dt));
-    this.applyValue(coreModel, 'Paramstz', idle.torsoRollZ || 0);
-    this.applyValue(coreModel, 'Paramtj1', this.smooth('legL', idle.legSwayL || 0, dt));
-    this.applyValue(coreModel, 'Paramtj2', this.smooth('legR', idle.legSwayR || 0, dt));
+    // Subtle secondary kinematics (gentle toe micro-tap, umbrella hand, head-bow)
     this.applyValue(coreModel, 'Paramjj', idle.toeTapL || 0);
     this.applyValue(coreModel, 'Paramjj2', idle.toeTapR || 0);
     this.applyValue(coreModel, 'Paramsqh', this.smooth('handSway', idle.handSway || 0, dt));

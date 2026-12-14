@@ -161,7 +161,7 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
               emotion={currentEmotion}
               width={800}
               height={900}
-              scale={Math.min(avatarScale * 1.35, 1.6)}
+              scale={Math.min(avatarScale * 0.96, 1.4)}
               chemicals={chemicals}
               interactive
             />
