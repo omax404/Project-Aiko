@@ -78,6 +78,7 @@ async function connectSocket() {
   }
   if (!token) {
     isConnecting = false;
+    scheduleReconnect();
     return;
   }
   const wsUrl = activeUrl.replace('http', 'ws') + '/ws';
@@ -678,7 +679,7 @@ export const useNeuralStore = create<NeuralState>()(
                 console.error('[Aiko] Both WS and HTTP failed:', err);
                 const errMsg: Message = {
                   role: 'system',
-                  content: 'Neural Hub is offline. Start it with: python core/neural_hub.py',
+                  content: 'Neural Hub is offline. Start it with: python -m aiko_hub --data-dir ..\\data',
                   timestamp: new Date().toISOString(),
                 };
                 useNeuralStore.setState((s) => ({
