@@ -40,12 +40,16 @@ const CRT_QUICK_REACTIONS: ReadonlyArray<{
   gesture: string;
 }> = [
   { label: 'Wink', expression: 'flirty', gesture: 'wink' },
-  { label: 'Giggle', expression: 'happy', gesture: 'giggle' },
+  { label: 'Laugh', expression: 'happy', gesture: 'giggle' },
   { label: 'Pat', expression: 'shy', gesture: 'headpat' },
-  { label: 'Gasp', expression: 'surprised', gesture: 'surprisedJolt' },
+  { label: 'Blush', expression: 'shy', gesture: 'blushMelt' },
+  { label: 'Kiss', expression: 'flirty', gesture: 'blowKiss' },
   { label: 'Smug', expression: 'flirty', gesture: 'smug' },
   { label: 'Pout', expression: 'pouty', gesture: 'pout' },
-  { label: 'Sparkle', expression: 'happy', gesture: 'starstruck' },
+  { label: 'Glare', expression: 'pouty', gesture: 'glare' },
+  { label: 'Gasp', expression: 'surprised', gesture: 'surprisedJolt' },
+  { label: 'Confused', expression: 'neutral', gesture: 'confused' },
+  { label: 'Cry', expression: 'sad', gesture: 'teary' },
   { label: 'Sleepy', expression: 'sleepy', gesture: 'yawn' },
 ];
 
@@ -329,8 +333,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                 isThinking={isThinking}
                 isTalking={isTalking}
                 emotion={currentEmotion}
-                width={156}
-                height={156}
+                width={172}
+                height={172}
                 scale={1.0}
                 chemicals={chemicals}
                 interactive
@@ -376,8 +380,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                       isThinking={isThinking}
                       isTalking={isTalking}
                       emotion={currentEmotion}
-                      width={216}
-                      height={216}
+                      width={240}
+                      height={240}
                       scale={1.0}
                       chemicals={chemicals}
                       interactive

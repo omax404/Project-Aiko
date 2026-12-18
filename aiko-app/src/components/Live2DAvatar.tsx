@@ -42,11 +42,23 @@ const FACE_CLICK_REACTIONS: ReadonlyArray<{ expression: string; gesture: string 
   { expression: 'flirty', gesture: 'wink' },
   { expression: 'happy', gesture: 'giggle' },
   { expression: 'shy', gesture: 'headpat' },
+  { expression: 'shy', gesture: 'blushMelt' },
+  { expression: 'flirty', gesture: 'blowKiss' },
   { expression: 'surprised', gesture: 'surprisedJolt' },
   { expression: 'flirty', gesture: 'smug' },
+  { expression: 'pouty', gesture: 'pout' },
   { expression: 'happy', gesture: 'starstruck' },
   { expression: 'shy', gesture: 'flustered' },
+  { expression: 'neutral', gesture: 'confused' },
+  { expression: 'pouty', gesture: 'glare' },
+];
+
+const IDLE_SPONTANEOUS_REACTIONS: ReadonlyArray<{ expression: string; gesture: string }> = [
   { expression: 'neutral', gesture: 'curiousTilt' },
+  { expression: 'flirty', gesture: 'wink' },
+  { expression: 'neutral', gesture: 'thinkingDeep' },
+  { expression: 'happy', gesture: 'nod' },
+  { expression: 'sleepy', gesture: 'yawn' },
 ];
 
 function requestMotion(model: any, name: string) {
@@ -137,6 +149,63 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, [loaded, setGaze, faceOnly]);
+
+  // Live typing reactivity: glance attentively toward the chat box & perk up when the user types
+  const lastTypingReactRef = useRef(0);
+  useEffect(() => {
+    if (!loaded || !interactive) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      const target = ev.target as HTMLElement | null;
+      const isTextInput =
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'INPUT' ||
+        Boolean(target?.isContentEditable);
+      if (!isTextInput) return;
+
+      // Subtle attentive gaze down toward the typing dock
+      setGaze(0.06, -0.58);
+
+      const now = performance.now();
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        triggerExpression('happy', 0.72, 340);
+        playGesture('nod', { force: true });
+        lastTypingReactRef.current = now;
+        return;
+      }
+      if (now - lastTypingReactRef.current > 7000 && ev.key.length === 1) {
+        lastTypingReactRef.current = now;
+        playGesture('curiousTilt');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, { passive: true });
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [loaded, interactive, setGaze, triggerExpression, playGesture]);
+
+  // Spontaneous living micro-reactions during quiet idle periods (keeps her feeling alive)
+  const idleReactIdxRef = useRef(0);
+  useEffect(() => {
+    if (!loaded || !interactive) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      const st = useNeuralStore.getState();
+      if (st.isThinking || st.isTalking || st.streamingContent) return;
+      const next = IDLE_SPONTANEOUS_REACTIONS[idleReactIdxRef.current % IDLE_SPONTANEOUS_REACTIONS.length]!;
+      idleReactIdxRef.current += 1;
+      triggerExpression(next.expression, 0.72, 460);
+      playGesture(next.gesture);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [loaded, interactive, triggerExpression, playGesture]);
+
+  const lastHoverReactRef = useRef(0);
+  const handleAvatarHover = () => {
+    if (!loaded || !interactive) return;
+    const now = performance.now();
+    if (now - lastHoverReactRef.current < 4500) return;
+    lastHoverReactRef.current = now;
+    triggerExpression('happy', 0.78, 360);
+    playGesture('greet');
+  };
 
   const handleAvatarInteract = (ev?: React.MouseEvent<HTMLDivElement>) => {
     if (faceOnly) {
@@ -284,6 +353,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
             contrast: initialAvatar.crtContrast,
             ditherStrength: initialAvatar.crtDitherMix,
           });
+          filter.resolution = app.renderer.resolution;
           crtFilterRef.current = filter;
           app.stage.filters = [filter];
         } else {
@@ -299,7 +369,9 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
           const storeState = useNeuralStore.getState();
           const liveAmp = Math.max(0, Math.min(1, Math.max(amplitudeBus.getCurrent(), storeState.amplitude || 0)));
 
-          filter.uniforms.uCellSize = avatarCfg.crtCellSize;
+          filter.uniforms.uCellSize = faceOnly
+            ? Math.max(1.5, avatarCfg.crtCellSize * 0.55)
+            : avatarCfg.crtCellSize;
           filter.uniforms.uContrast = avatarCfg.crtContrast;
           filter.uniforms.uDitherStrength = avatarCfg.crtDitherMix;
           filter.uniforms.uAmplitude = liveAmp;
@@ -407,6 +479,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         contrast: stageAvatar.crtContrast,
         ditherStrength: stageAvatar.crtDitherMix,
       });
+      filter.resolution = app.renderer.resolution;
       crtFilterRef.current = filter;
       app.stage.filters = [filter];
     } else {
@@ -519,6 +592,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
       aria-label={interactive ? 'Say hello to Aiko' : undefined}
       onClick={interactive ? (ev) => handleAvatarInteract(ev) : undefined}
       onDoubleClick={interactive ? handleAvatarDoubleClick : undefined}
+      onMouseEnter={interactive ? handleAvatarHover : undefined}
       onKeyDown={interactive ? (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();

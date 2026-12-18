@@ -74,7 +74,7 @@ float bayer4x4(vec2 cellIdx) {
 }
 
 void main(void) {
-  float cellSize = max(2.0, uCellSize);
+  float cellSize = max(1.5, uCellSize);
   vec2 px = vTextureCoord * inputSize.xy;
   vec2 cellIdx = floor(px / cellSize);
   vec2 cellCenter = (cellIdx + 0.5) * cellSize;
@@ -90,8 +90,8 @@ void main(void) {
   vec3 unpremul = tex.rgb / max(tex.a, 0.001);
   float lumCenter = dot(unpremul, vec3(0.299, 0.587, 0.114));
 
-  // Signed unsharp-mask detail boost: darkens eyes, lashes, brows & mouth while brightening highlights
-  vec2 tapStep = vec2(cellSize * 0.75) * inputSize.zw;
+  // Fine unsharp-mask detail boost: carves out irises, lashes, brows & lips while sparkling catchlights
+  vec2 tapStep = vec2(max(cellSize * 0.9, 1.5)) * inputSize.zw;
   float lumL = sampleLum(cellUv - vec2(tapStep.x, 0.0));
   float lumR = sampleLum(cellUv + vec2(tapStep.x, 0.0));
   float lumU = sampleLum(cellUv - vec2(0.0, tapStep.y));
@@ -99,31 +99,31 @@ void main(void) {
   float lumAvg = 0.25 * (lumL + lumR + lumU + lumD);
   float detail = lumCenter - lumAvg;
 
-  // S-curve tone shaping for Katana-style luminous whites & crisp dark facial contours
-  float rawLum = clamp(lumCenter * uContrast + detail * (uEdgeBoost * 1.65) - 0.12, 0.0, 1.0);
-  float shaped = pow(max(rawLum, 0.0001), 0.96) * step(0.001, rawLum);
+  // High-definition tone curve for smooth cheek shading + razor-sharp dark facial lines
+  float rawLum = clamp(lumCenter * uContrast + detail * (uEdgeBoost * 2.2) - 0.10, 0.0, 1.0);
+  float shaped = pow(max(rawLum, 0.0001), 1.04) * step(0.001, rawLum);
 
-  // Blend circular halftone dot size with 4x4 ordered Bayer dithering
+  // Fine 4x4 ordered Bayer dithering blended with micro halftone dots
   float threshold = bayer4x4(cellIdx);
-  float ditherStep = smoothstep(threshold - 0.12, threshold + 0.12, shaped);
-  float cellWeight = mix(shaped, mix(shaped, ditherStep, 0.68), clamp(uDitherStrength, 0.0, 1.0));
+  float ditherStep = smoothstep(threshold - 0.08, threshold + 0.08, shaped);
+  float cellWeight = mix(shaped, mix(shaped, ditherStep, 0.78), clamp(uDitherStrength, 0.0, 1.0));
 
   vec2 local = (px - cellCenter) / (cellSize * 0.5);
   float d = length(local);
 
-  // Crisp bright dot per cell, scaled by luminance + voice amplitude
-  float radius = clamp(cellWeight * (0.94 + uAmplitude * 0.20), 0.0, 1.08);
-  float dotMask = (1.0 - smoothstep(radius - 0.22, radius + 0.08, d)) * step(0.04, cellWeight);
+  // Tiny crisp micro-dot per cell so adjacent points stay distinct and never smear
+  float radius = clamp(cellWeight * (0.86 + uAmplitude * 0.18), 0.0, 0.96);
+  float dotMask = (1.0 - smoothstep(radius - 0.16, radius + 0.06, d)) * step(0.04, cellWeight);
 
-  // Phosphor bloom halo + subtle CRT scanlines & breathing flicker
-  float halo = exp(-d * d * 2.0) * shaped * (0.34 + uAmplitude * 0.45);
-  float scan = 0.90 + 0.10 * sin(px.y * 2.2 + uTime * 2.6);
-  float flicker = 0.98 + 0.02 * sin(uTime * 17.5);
+  // Delicate phosphor micro-halo + subtle CRT scanlines & breathing flicker
+  float halo = exp(-d * d * 2.8) * shaped * (0.22 + uAmplitude * 0.36);
+  float scan = 0.92 + 0.08 * sin(px.y * 3.0 + uTime * 2.4);
+  float flicker = 0.985 + 0.015 * sin(uTime * 17.5);
 
-  // White-hot phosphor core on highest luminance cells, tinted halo around it
-  vec3 hotCore = mix(uColor, vec3(0.96, 1.0, 0.99), smoothstep(0.65, 1.0, shaped) * 0.55);
-  vec3 color = hotCore * (dotMask * (0.85 + 0.55 * shaped) + halo) * scan * flicker;
-  float alpha = clamp((dotMask + halo * 0.72) * smoothstep(0.02, 0.15, tex.a), 0.0, 1.0);
+  // Luminous lavender-white core on highlights, soft theme tint on midtones
+  vec3 hotCore = mix(uColor, vec3(0.97, 0.95, 1.0), smoothstep(0.62, 1.0, shaped) * 0.50);
+  vec3 color = hotCore * (dotMask * (0.88 + 0.52 * shaped) + halo) * scan * flicker;
+  float alpha = clamp((dotMask + halo * 0.65) * smoothstep(0.02, 0.15, tex.a), 0.0, 1.0);
 
   gl_FragColor = vec4(color * alpha, alpha);
 }
@@ -168,15 +168,15 @@ export function createCrtDitherFilter(
   options: CrtDitherFilterOptions = {},
 ): CrtDitherFilter {
   const initialColor = options.color ?? PHOSPHOR_TINTS['aiko-lavender'];
-  const cellSize = options.cellSize ?? 3.5;
+  const cellSize = options.cellSize ?? 2.0;
   const filter = new pixi.Filter(undefined, FRAGMENT_SHADER, {
     uCellSize: cellSize,
-    uContrast: options.contrast ?? 1.45,
-    uEdgeBoost: options.edgeBoost ?? 0.65,
+    uContrast: options.contrast ?? 1.4,
+    uEdgeBoost: options.edgeBoost ?? 0.95,
     uAmplitude: 0.0,
     uTime: 0.0,
     uColor: new Float32Array([initialColor[0], initialColor[1], initialColor[2]]),
-    uDitherStrength: options.ditherStrength ?? 0.7,
+    uDitherStrength: options.ditherStrength ?? 0.85,
   }) as CrtDitherFilter;
   filter.padding = 0;
   return filter;
