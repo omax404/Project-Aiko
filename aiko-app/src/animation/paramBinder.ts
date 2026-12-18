@@ -1,9 +1,11 @@
 /**
  * aiko-app/src/animation/paramBinder.ts
- * AAA Multi-Layer Animation Parameter Binder.
- * Dynamically binds Layer 1 (Idle), Layer 2 (Gaze Tracking), Layer 3 (Physics/Posture),
- * Layer 4 (Expression), Layer 5 (Lip-Sync + Vowel Formants), and Layer 6 (Gestures)
- * into final parameter values for the Live2D model each frame.
+ * AAA Multi-Layer Animation Parameter Binder (Vivian Cubism 4 Rig).
+ *
+ * Feeds all primary kinematic & facial expression drivers into Live2D BEFORE
+ * `physics.evaluate()` (`vivian.physics3.json`, 63 pendulum chains) so that
+ * BodyAngleX/Y/Z, shoulders/hips, 6 hair groups, elf ears, eyelashes, sleeves,
+ * skirt ruffles, collar ribbons, bust, and umbrella tassels react naturally.
  */
 
 import { ExpressionPreset } from './expressionBlender';
@@ -17,13 +19,12 @@ const BOUND_PARAMETER_IDS = [
   'ParamEyeBallY', 'PARAM_EYE_BALL_Y', 'ParamBrowLY', 'PARAM_BROW_L_Y', 'ParamBrowRY', 'PARAM_BROW_R_Y',
   'ParamBrowLAngle', 'ParamBrowRAngle',
   'ParamMouthForm', 'PARAM_MOUTH_FORM', 'ParamMouthOpenY', 'PARAM_MOUTH_OPEN_Y',
-  'ParamBodyAngleX', 'PARAM_BODY_ANGLE_X', 'ParamBodyAngleY', 'PARAM_BODY_ANGLE_Y',
-  'ParamBodyAngleZ', 'PARAM_BODY_ANGLE_Z', 'ParamBreath', 'PARAM_BREATH',
+  'ParamBreath', 'PARAM_BREATH',
   'ParamCheek', 'PARAM_CHEEK',
-  'Paramqq', 'Param7', 'Param8', 'Param9', 'Param10', 'Param11', 'Param12', 'Param13', 'Param15', 'Param16',
-  'Param135', 'Param149', 'Param150', 'Param144', 'Param145', 'Param146', 'Param148', 'Param132',
+  'Paramqq', 'Paramsqh',
+  'Param13', 'Param14', 'Param15', 'Param16', 'Parammz',
+  'Param132', 'Param135', 'Param144', 'Param145', 'Param146', 'Param149', 'Param150',
   'ParamA', 'ParamI', 'ParamU', 'ParamE', 'ParamO',
-  'Paramjj', 'Paramjj2', 'Paramsqh',
   'Paramhbx', 'Paramhby',
 ];
 
@@ -40,32 +41,28 @@ export class ParamBinder {
   private springs: MultiSpringController = new MultiSpringController();
 
   constructor(model: any) {
-    // Register tuned critically-damped springs for each kinematic group
-    this.springs.register('angleX', 0, 12);
-    this.springs.register('angleY', 0, 12);
-    this.springs.register('angleZ', 0, 10);
-    this.springs.register('bodyX', 0, 8);
-    this.springs.register('bodyY', 0, 8);
-    this.springs.register('bodyZ', 0, 7);
-    this.springs.register('eyeBallX', 0, 18);
-    this.springs.register('eyeBallY', 0, 18);
-    this.springs.register('browY', 0, 14);
+    // Eye-first lead/follow: eyes snap faster (22) than head (9.5/8.0), which feeds physics
+    this.springs.register('angleX', 0, 9.5);
+    this.springs.register('angleY', 0, 9.5);
+    this.springs.register('angleZ', 0, 8.0);
+    this.springs.register('eyeLOpen', 1.0, 26);
+    this.springs.register('eyeROpen', 1.0, 26);
+    this.springs.register('eyeBallX', 0, 22);
+    this.springs.register('eyeBallY', 0, 22);
+    this.springs.register('browLY', 0, 14);
+    this.springs.register('browRY', 0, 14);
     this.springs.register('mouthForm', 0.1, 16);
-    this.springs.register('mouthOpen', 0, 22);
+    this.springs.register('mouthOpen', 0, 24);
     this.springs.register('blush', 0, 8);
-    this.springs.register('eyeSmile', 0, 12);
-    this.springs.register('shoulderY', 0, 9);
-    this.springs.register('hipX', 0, 7);
-    this.springs.register('lean', 0, 6);
+    this.springs.register('eyeLSmile', 0, 14);
+    this.springs.register('eyeRSmile', 0, 14);
+    this.springs.register('lean', 0.1, 6);
+    this.springs.register('handSway', 0, 7);
     this.springs.register('vowelA', 0, 24);
     this.springs.register('vowelI', 0, 24);
     this.springs.register('vowelU', 0, 24);
     this.springs.register('vowelE', 0, 24);
     this.springs.register('vowelO', 0, 24);
-    this.springs.register('torsoFloat', 0, 7);
-    this.springs.register('legL', 0, 6);
-    this.springs.register('legR', 0, 6);
-    this.springs.register('handSway', 0, 7);
     this.refreshParameters(model);
   }
 
@@ -92,7 +89,6 @@ export class ParamBinder {
         } catch (_) {}
       }
     } else {
-      // Keep compatibility with model wrappers that expose parameter objects.
       const params = model.internalModel?.parameters || [];
       if (Array.isArray(params)) {
         params.forEach((parameter: any) => {
@@ -143,9 +139,6 @@ export class ParamBinder {
     return target;
   }
 
-  /**
-   * Binds all 6 real-time animation layers onto the Live2D model core parameters.
-   */
   public bind(
     coreModel: any,
     expression: ExpressionPreset,
@@ -162,10 +155,10 @@ export class ParamBinder {
 
     const g = (id: string) => gestureOffsets[id] || 0;
 
-    // 1. Head Angles (Yaw, Pitch, Roll) with Anatomical Clamping [-28, 28]
+    // 1. Head Angles (Yaw, Pitch, Roll) — feeds ALL 63 physics pendulums (body, hair, ears, skirt, umbrella)
     const targetAngleX = Math.max(
       -28.0,
-      Math.min(28.0, (expression.headTiltX * 15.0) + (gaze.x * 13.5) + idle.angleXOffset + g('ParamAngleX'))
+      Math.min(28.0, (expression.headTiltX * 15.0) + (gaze.x * 16.0) + idle.angleXOffset + g('ParamAngleX'))
     );
     const angleXVal = this.smooth('angleX', targetAngleX, dt);
     this.applyValue(coreModel, 'ParamAngleX', angleXVal);
@@ -173,7 +166,7 @@ export class ParamBinder {
 
     const targetAngleY = Math.max(
       -28.0,
-      Math.min(28.0, (expression.headTiltY * 12.0) + (gaze.y * 11.0) + idle.angleYOffset + g('ParamAngleY'))
+      Math.min(28.0, (expression.headTiltY * 12.0) + (gaze.y * 13.5) + idle.angleYOffset + g('ParamAngleY'))
     );
     const angleYVal = this.smooth('angleY', targetAngleY, dt);
     this.applyValue(coreModel, 'ParamAngleY', angleYVal);
@@ -181,34 +174,33 @@ export class ParamBinder {
 
     const targetAngleZ = Math.max(
       -28.0,
-      Math.min(28.0, (expression.headTiltZ * 18.0) + (gaze.x * -2.5) + idle.angleZOffset + g('ParamAngleZ'))
+      Math.min(28.0, (expression.headTiltZ * 18.0) + (gaze.x * -3.5) + idle.angleZOffset + g('ParamAngleZ'))
     );
     const angleZVal = this.smooth('angleZ', targetAngleZ, dt);
     this.applyValue(coreModel, 'ParamAngleZ', angleZVal);
     this.applyValue(coreModel, 'PARAM_ANGLE_Z', angleZVal);
 
-    // 2. Eyes Openness (Blink envelope directly modulates smoothed expression openness)
-    const eyeLVal = Math.max(0, Math.min(1.25, (expression.eyeOpenness * idle.eyeLOpenOffset) + g('ParamEyeLOpen')));
+    // 2. Asymmetric Blink + Eye Openness (drives ear wiggle PhysicsSetting46/47 & eyelash PhysicsSetting44/45!)
+    const targetEyeL = Math.max(0, Math.min(1.4, (expression.eyeOpenness * idle.eyeLOpenOffset) + g('ParamEyeLOpen')));
+    const targetEyeR = Math.max(0, Math.min(1.4, (expression.eyeOpenness * idle.eyeROpenOffset) + g('ParamEyeROpen')));
+    const eyeLVal = this.smooth('eyeLOpen', targetEyeL, dt);
+    const eyeRVal = this.smooth('eyeROpen', targetEyeR, dt);
     this.applyValue(coreModel, 'ParamEyeLOpen', eyeLVal);
     this.applyValue(coreModel, 'PARAM_EYE_L_OPEN', eyeLVal);
-
-    const eyeRVal = Math.max(0, Math.min(1.25, (expression.eyeOpenness * idle.eyeROpenOffset) + g('ParamEyeROpen')));
     this.applyValue(coreModel, 'ParamEyeROpen', eyeRVal);
     this.applyValue(coreModel, 'PARAM_EYE_R_OPEN', eyeRVal);
 
-    // Eye Smile (coupled gently with happy speech, warm idle micro-smile, and blink squint)
-    const blinkSquint = (1.0 - idle.eyeLOpenOffset) * 0.16;
-    const targetEyeSmile = Math.max(
-      0.0,
-      Math.min(1.0, (expression.eyeSmile || 0) + (idle.idleSmileMicro || 0) + blinkSquint + g('ParamEyeLSmile'))
-    );
-    const eyeSmileVal = this.smooth('eyeSmile', targetEyeSmile, dt);
-    this.applyValue(coreModel, 'ParamEyeLSmile', eyeSmileVal);
-    this.applyValue(coreModel, 'ParamEyeRSmile', eyeSmileVal);
+    // Independent Left/Right Eye Smile (supports wink + warm idle smile + blink crease)
+    const blinkSquint = (1.0 - idle.eyeLOpenOffset) * 0.22;
+    const baseSmile = (expression.eyeSmile || 0) + (idle.idleSmileMicro || 0) + blinkSquint;
+    const eyeLSmileVal = this.smooth('eyeLSmile', Math.max(0, Math.min(1.0, baseSmile + g('ParamEyeLSmile'))), dt);
+    const eyeRSmileVal = this.smooth('eyeRSmile', Math.max(0, Math.min(1.0, baseSmile + g('ParamEyeRSmile'))), dt);
+    this.applyValue(coreModel, 'ParamEyeLSmile', eyeLSmileVal);
+    this.applyValue(coreModel, 'ParamEyeRSmile', eyeRSmileVal);
 
-    // Eye Ball Look Direction (Layer 2 Gaze + Layer 1 Saccade) [-0.85, 0.85]
-    const targetEyeBallX = Math.max(-0.85, Math.min(0.85, (gaze.x * 0.78) + idle.eyeBallX));
-    const targetEyeBallY = Math.max(-0.65, Math.min(0.65, (gaze.y * 0.68) + idle.eyeBallY));
+    // Fast Eye-First Gaze Tracking + Saccades
+    const targetEyeBallX = Math.max(-0.9, Math.min(0.9, (gaze.x * 0.82) + idle.eyeBallX));
+    const targetEyeBallY = Math.max(-0.75, Math.min(0.75, (gaze.y * 0.72) + idle.eyeBallY));
     const eyeBallX = this.smooth('eyeBallX', targetEyeBallX, dt);
     const eyeBallY = this.smooth('eyeBallY', targetEyeBallY, dt);
     this.applyValue(coreModel, 'ParamEyeBallX', eyeBallX);
@@ -216,21 +208,24 @@ export class ParamBinder {
     this.applyValue(coreModel, 'ParamEyeBallY', eyeBallY);
     this.applyValue(coreModel, 'PARAM_EYE_BALL_Y', eyeBallY);
 
-    // 3. Brows Position & Angle
-    const speechBrowLift = isTalking ? Math.min(0.22, mouthAmplitude * 0.28) : 0;
-    const targetBrowY = Math.max(-1.0, Math.min(1.0, expression.browTension + speechBrowLift + g('ParamBrowLY')));
-    const browTension = this.smooth('browY', targetBrowY, dt);
-    this.applyValue(coreModel, 'ParamBrowLY', browTension);
-    this.applyValue(coreModel, 'PARAM_BROW_L_Y', browTension);
-    this.applyValue(coreModel, 'ParamBrowRY', browTension);
-    this.applyValue(coreModel, 'PARAM_BROW_R_Y', browTension);
-    this.applyValue(coreModel, 'ParamBrowLAngle', browTension * 0.65);
-    this.applyValue(coreModel, 'ParamBrowRAngle', browTension * 0.65);
+    // 3. Asymmetric Brows (supports curious single-brow lift!)
+    const speechBrowLift = isTalking ? Math.min(0.28, mouthAmplitude * 0.34) : 0;
+    const blinkBrowSoften = (1.0 - idle.eyeLOpenOffset) * -0.08;
+    const browLTarget = Math.max(-1.0, Math.min(1.0, expression.browTension + speechBrowLift + blinkBrowSoften + g('ParamBrowLY')));
+    const browRTarget = Math.max(-1.0, Math.min(1.0, expression.browTension + speechBrowLift + blinkBrowSoften + g('ParamBrowRY')));
+    const browLVal = this.smooth('browLY', browLTarget, dt);
+    const browRVal = this.smooth('browRY', browRTarget, dt);
+    this.applyValue(coreModel, 'ParamBrowLY', browLVal);
+    this.applyValue(coreModel, 'PARAM_BROW_L_Y', browLVal);
+    this.applyValue(coreModel, 'ParamBrowRY', browRVal);
+    this.applyValue(coreModel, 'PARAM_BROW_R_Y', browRVal);
+    this.applyValue(coreModel, 'ParamBrowLAngle', browLVal * 0.65);
+    this.applyValue(coreModel, 'ParamBrowRAngle', browRVal * 0.65);
 
-    // 4. Mouth Curves & Opening (Layer 5 Lip-Sync + Vowel Formant + Layer 4 Expression)
+    // 4. Mouth Curves, Openness & 5-Vowel Blendshapes
     const targetMouthForm = Math.max(
       -1.0,
-      Math.min(1.0, expression.mouthCurve + (isTalking ? vowelFormOffset : 0) + g('ParamMouthForm'))
+      Math.min(1.0, expression.mouthCurve + (idle.idleSmileMicro || 0) * 0.4 + (isTalking ? vowelFormOffset : 0) + g('ParamMouthForm'))
     );
     const mouthForm = this.smooth('mouthForm', targetMouthForm, dt);
     this.applyValue(coreModel, 'ParamMouthForm', mouthForm);
@@ -243,7 +238,6 @@ export class ParamBinder {
     this.applyValue(coreModel, 'ParamMouthOpenY', lipSyncMouthOpen);
     this.applyValue(coreModel, 'PARAM_MOUTH_OPEN_Y', lipSyncMouthOpen);
 
-    // True 5-vowel blendshapes (Vivian ParamA / ParamI / ParamU / ParamE / ParamO)
     const vw = isTalking && vowelWeights ? vowelWeights : { a: 0, i: 0, u: 0, e: 0, o: 0 };
     this.applyValue(coreModel, 'ParamA', this.smooth('vowelA', vw.a * lipSyncMouthOpen, dt));
     this.applyValue(coreModel, 'ParamI', this.smooth('vowelI', vw.i * lipSyncMouthOpen, dt));
@@ -251,78 +245,41 @@ export class ParamBinder {
     this.applyValue(coreModel, 'ParamE', this.smooth('vowelE', vw.e * lipSyncMouthOpen, dt));
     this.applyValue(coreModel, 'ParamO', this.smooth('vowelO', vw.o * lipSyncMouthOpen, dt));
 
-    // Pout, cheek puff, and playful smirk micro-expressions
-    const poutTarget = expression.name === 'pouty' ? 0.65 : 0;
-    const puffTarget = expression.name === 'pouty' || expression.name === 'shy' ? 0.35 : 0;
-    const smirkTarget = expression.name === 'flirty' ? 0.55 : 0;
-    this.applyValue(coreModel, 'Param15', poutTarget);
-    this.applyValue(coreModel, 'Param16', puffTarget);
-    this.applyValue(coreModel, 'Param13', smirkTarget);
+    // Articulation & cute facial micro-channels
+    this.applyValue(coreModel, 'Param14', isTalking ? Math.min(1.0, lipSyncMouthOpen * 0.85) : 0);
+    this.applyValue(coreModel, 'Param15', expression.name === 'pouty' ? 0.65 : 0);
+    this.applyValue(
+      coreModel,
+      'Param16',
+      Math.max(expression.name === 'pouty' || expression.name === 'shy' ? 0.3 : 0, (idle.microPuff || 0) + g('Param16'))
+    );
+    this.applyValue(coreModel, 'Param13', Math.max(-1.0, Math.min(1.0, (expression.name === 'flirty' ? 0.55 : 0) + g('Param13'))));
+    this.applyValue(coreModel, 'Parammz', Math.max(0, Math.min(1.0, (expression.name === 'shy' ? 0.25 : 0) + (idle.microPurse || 0))));
 
-    // 5. Body Sway & Secondary Kinematics (BodyAngleX/Y/Z, Shoulders, Hips, Forward Lean)
-    const targetBodyX = (expression.headTiltX * 6.0) + (gaze.x * 3.5) + idle.bodyXOffset + g('ParamBodyAngleX');
-    const bodyXVal = this.smooth('bodyX', targetBodyX, dt);
-    this.applyValue(coreModel, 'ParamBodyAngleX', bodyXVal);
-    this.applyValue(coreModel, 'PARAM_BODY_ANGLE_X', bodyXVal);
-
-    const targetBodyY = (expression.headTiltY * 4.0) + (gaze.y * 2.2) + idle.bodyYOffset + g('ParamBodyAngleY');
-    const bodyYVal = this.smooth('bodyY', targetBodyY, dt);
-    this.applyValue(coreModel, 'ParamBodyAngleY', bodyYVal);
-    this.applyValue(coreModel, 'PARAM_BODY_ANGLE_Y', bodyYVal);
-
-    const targetBodyZ = (expression.headTiltZ * 5.0) + (idle.bodyZOffset ?? 0) + g('ParamBodyAngleZ');
-    const bodyZVal = this.smooth('bodyZ', targetBodyZ, dt);
-    this.applyValue(coreModel, 'ParamBodyAngleZ', bodyZVal);
-    this.applyValue(coreModel, 'PARAM_BODY_ANGLE_Z', bodyZVal);
-
-    // Shoulders & Hips secondary harmonic follow-through
-    const shoulderY = this.smooth('shoulderY', idle.shoulderYOffset ?? (idle.breathOffset - 0.5), dt);
-    const hipX = this.smooth('hipX', idle.hipXOffset ?? (-bodyXVal * 0.25), dt);
-    const leanVal = this.smooth('lean', expression.name === 'happy' || expression.name === 'flirty' ? 0.35 : 0.1, dt);
-    this.applyValue(coreModel, 'Param7', bodyXVal * 0.3);
-    this.applyValue(coreModel, 'Param8', shoulderY);
-    this.applyValue(coreModel, 'Param9', bodyZVal * 0.25);
-    this.applyValue(coreModel, 'Param10', hipX);
-    this.applyValue(coreModel, 'Param12', -bodyZVal * 0.2);
-    this.applyValue(coreModel, 'Paramqq', leanVal);
-
-    // Subtle secondary kinematics (gentle toe micro-tap, umbrella hand, head-bow)
-    this.applyValue(coreModel, 'Paramjj', idle.toeTapL || 0);
-    this.applyValue(coreModel, 'Paramjj2', idle.toeTapR || 0);
-    this.applyValue(coreModel, 'Paramsqh', this.smooth('handSway', idle.handSway || 0, dt));
-    this.applyValue(coreModel, 'Paramhbx', idle.umbrellaAccentX || 0);
-    this.applyValue(coreModel, 'Paramhby', idle.umbrellaAccentY || 0);
-
-    // 6. Breathing
+    // 5. Breathing, Forward Lean, Umbrella Hand & Hairpin Physics Drivers
     this.applyValue(coreModel, 'ParamBreath', idle.breathOffset);
     this.applyValue(coreModel, 'PARAM_BREATH', idle.breathOffset);
 
-    // 7. Cheek Blush & Overlay Masks
-    const targetBlush = Math.min(1.0, expression.blush + g('ParamCheek'));
+    const leanTarget = (expression.name === 'happy' || expression.name === 'flirty' ? 0.32 : 0.1) + g('Paramqq') + (isTalking ? 0.12 : 0);
+    this.applyValue(coreModel, 'Paramqq', this.smooth('lean', Math.max(-0.5, Math.min(1.0, leanTarget)), dt));
+    this.applyValue(coreModel, 'Paramsqh', this.smooth('handSway', (idle.handSway || 0) + g('Paramsqh'), dt));
+    this.applyValue(coreModel, 'Paramhbx', idle.umbrellaAccentX || 0);
+    this.applyValue(coreModel, 'Paramhby', idle.umbrellaAccentY || 0);
+
+    // 6. Cheek Blush & Native Overlay Masks (Param132 Panic, Param135 EyeRoll, Param144-146 Tears, Param149 Blush, Param150 Gloom)
+    const targetBlush = Math.min(1.0, Math.max(0.08, expression.blush) + g('ParamCheek'));
     const totalBlush = this.smooth('blush', targetBlush, dt);
     this.applyValue(coreModel, 'ParamCheek', totalBlush);
     this.applyValue(coreModel, 'PARAM_CHEEK', totalBlush);
-    this.applyValue(coreModel, 'Param149', totalBlush);
+    this.applyValue(coreModel, 'Param149', Math.min(1.0, (expression.name === 'shy' ? 0.9 : 0) + g('Param149')));
 
-    if (expression.darkFace) {
-      this.applyValue(coreModel, 'Param150', expression.darkFace);
-    } else {
-      this.applyValue(coreModel, 'Param150', 0);
-    }
+    this.applyValue(coreModel, 'Param150', expression.darkFace || 0);
+    this.applyValue(coreModel, 'Param132', Math.min(1.0, Math.max(idle.jitterVal || 0, g('Param132'))));
+    this.applyValue(coreModel, 'Param135', expression.name === 'pouty' && (expression.darkFace || 0) > 0.3 ? 0.6 : 0);
 
-    if (expression.cryTears || idle.tearLVal) {
-      const tearAmount = expression.cryTears || idle.tearLVal;
-      this.applyValue(coreModel, 'Param144', tearAmount);
-      this.applyValue(coreModel, 'Param145', tearAmount);
-      this.applyValue(coreModel, 'Param146', tearAmount);
-    } else {
-      this.applyValue(coreModel, 'Param144', 0);
-      this.applyValue(coreModel, 'Param145', 0);
-      this.applyValue(coreModel, 'Param146', 0);
-    }
-
-    if (idle.bobaWobble) {
-      this.applyValue(coreModel, 'Param148', idle.bobaWobble);
-    }
+    const tearAmount = expression.cryTears || idle.tearLVal || 0;
+    this.applyValue(coreModel, 'Param144', tearAmount);
+    this.applyValue(coreModel, 'Param145', tearAmount);
+    this.applyValue(coreModel, 'Param146', tearAmount);
   }
 }

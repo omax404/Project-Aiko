@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -64,6 +64,27 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
 
   const stageBg = useStageBackground();
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const stageBoxRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState({ width: 720, height: 760 });
+
+  useEffect(() => {
+    const el = stageBoxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 120 && rect.height > 120) {
+        setStageSize({
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -150,8 +171,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
           </span>
         </div>
 
-        {/* Live2D Avatar Canvas - Large Cinematic Render */}
-        <div className="relative z-10 w-full h-full flex items-center justify-center overflow-hidden">
+        {/* Live2D Avatar Canvas - Responsive Full-Body Framing */}
+        <div ref={stageBoxRef} className="relative z-10 w-full h-full flex items-center justify-center overflow-hidden">
           {/* Size/position chosen in Settings > Appearance */}
           <DraggableAvatar>
             <Live2DAvatar
@@ -159,8 +180,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
               isThinking={isThinking}
               isTalking={isTalking}
               emotion={currentEmotion}
-              width={800}
-              height={900}
+              width={stageSize.width}
+              height={stageSize.height}
               scale={Math.min(avatarScale * 0.96, 1.4)}
               chemicals={chemicals}
               interactive
@@ -168,12 +189,12 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
           </DraggableAvatar>
         </div>
 
-        {/* Bottom atmospheric dark fog vignette */}
+        {/* Subtle bottom atmospheric fog (keeps heels fully visible) */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 z-10"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 z-10"
           style={{
             background:
-              'linear-gradient(to top, rgba(13, 10, 20, 0.95) 0%, rgba(13, 10, 20, 0.4) 50%, transparent 100%)',
+              'linear-gradient(to top, rgba(13, 10, 20, 0.72) 0%, rgba(13, 10, 20, 0.22) 55%, transparent 100%)',
           }}
         />
       </div>

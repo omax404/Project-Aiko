@@ -197,8 +197,8 @@ export function useLive2DExpression(
     expressionBlenderRef.current.setExpression(name, intensity, durationMs);
   }, []);
 
-  const playGesture = useCallback((gestureName: string) => {
-    return gestureControllerRef.current.playGesture(gestureName);
+  const playGesture = useCallback((gestureName: string, options?: { force?: boolean }) => {
+    return gestureControllerRef.current.playGesture(gestureName, options);
   }, []);
 
   const setGaze = useCallback((x: number, y: number) => {
@@ -236,11 +236,11 @@ export function useLive2DExpression(
         storeState.streamingContent ||
         (liveTalking ? storeState.messages[storeState.messages.length - 1]?.content || '' : '');
 
-      // Smoothly return gaze toward center after 4s of mouse inactivity
-      if (lastMouseMoveTimeRef.current > 0 && now - lastMouseMoveTimeRef.current > 4000) {
+      // Smoothly return gaze toward center after 3.2s of mouse inactivity
+      if (lastMouseMoveTimeRef.current > 0 && now - lastMouseMoveTimeRef.current > 3200) {
         targetGazeRef.current = {
-          x: targetGazeRef.current.x * Math.exp(-1.5 * dt),
-          y: targetGazeRef.current.y * Math.exp(-1.5 * dt),
+          x: targetGazeRef.current.x * Math.exp(-2.2 * dt),
+          y: targetGazeRef.current.y * Math.exp(-2.2 * dt),
         };
       }
 
@@ -256,11 +256,8 @@ export function useLive2DExpression(
         smoothedAmplitudeRef.current
       );
 
-      // 2. Layer 2: Eye & Head Tracking Physics (Critically Damped Spring)
-      const targetGaze = targetGazeRef.current;
-      const gazeX = springControllerRef.current.update('gazeX', targetGaze.x, dt);
-      const gazeY = springControllerRef.current.update('gazeY', targetGaze.y, dt);
-      currentGazeRef.current = { x: gazeX, y: gazeY };
+      // 2. Layer 2: Eye-First Gaze (single crisp spring inside ParamBinder avoids double-lag)
+      currentGazeRef.current = targetGazeRef.current;
 
       // 3. Layer 4: Expression Cross-Fade Blender
       const blendedExpression = expressionBlenderRef.current.update(dt);

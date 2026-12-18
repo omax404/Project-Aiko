@@ -98,17 +98,27 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     if (ev && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const relY = rect.height > 0 ? (ev.clientY - rect.top) / rect.height : 0.5;
-      if (relY < 0.38) {
-        // Head-pat zone: warm blush + happy eye-smile + affectionate tilt
-        triggerExpression('shy', 0.9, 450);
-        playGesture('nod');
-        requestMotion(modelRef.current, 'greet');
+      if (relY < 0.36) {
+        // Head-pat zone: cozy eyes closed, blush + happy lean
+        triggerExpression('shy', 0.92, 420);
+        playGesture('headpat', { force: true });
+        return;
+      }
+      if (relY < 0.48) {
+        // Cheek/face zone: playful curious tilt
+        triggerExpression('flirty', 0.85, 420);
+        playGesture('curiousTilt', { force: true });
         return;
       }
     }
-    triggerExpression('happy', 0.85, 500);
-    playGesture('greet');
+    triggerExpression('happy', 0.88, 450);
+    playGesture('greet', { force: true });
     requestMotion(modelRef.current, 'greet');
+  };
+
+  const handleAvatarDoubleClick = () => {
+    triggerExpression('flirty', 0.9, 360);
+    playGesture('wink', { force: true });
   };
 
   const wasThinkingRef = useRef(false);
@@ -183,12 +193,13 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         modelRef.current = model;
         model.autoUpdate = true;
 
-        // Disable pixi-live2d-display's internal focusController & eyeBlink so they do not
-        // fight with our 6-layer procedural IdleLayer + critically-damped Spring gaze engine.
+        // Disable pixi-live2d-display's internal focusController, eyeBlink & generic breath
+        // so they never fight our 6-layer procedural animation + Cubism 4 physics engine.
         try {
           (model as any).autoInteract = false;
           if (model.internalModel) {
             (model.internalModel as any).eyeBlink = undefined;
+            (model.internalModel as any).breath = undefined;
           }
         } catch (_) {}
 
@@ -349,6 +360,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive ? 'Say hello to Aiko' : undefined}
       onClick={interactive ? (ev) => handleAvatarInteract(ev) : undefined}
+      onDoubleClick={interactive ? handleAvatarDoubleClick : undefined}
       onKeyDown={interactive ? (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();

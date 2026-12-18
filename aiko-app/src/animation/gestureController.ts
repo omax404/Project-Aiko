@@ -1,18 +1,17 @@
 /**
  * aiko-app/src/animation/gestureController.ts
- * AAA One-Shot Gesture & Reaction System for Live2D Characters.
- * Allows triggering discrete gestures (greet, handToFace, nod, surprisedJolt, goodnight)
- * that layer over idle/physics and smoothly blend back without snapping.
+ * AAA One-Shot Gesture & Interactive Reaction System for Vivian Live2D.
+ * Supports smooth overlapping gestures (greet, handToFace, nod, surprisedJolt,
+ * goodnight, wink, headpat, curiousTilt) that layer cleanly over idle/physics.
  */
 
 export interface GestureDefinition {
   name: string;
   duration: number; // Duration in seconds
-  cooldown: number; // Cooldown in seconds (20-30s per requirement)
+  cooldown: number; // Cooldown in seconds for automatic reactions
   paramOffsets: (progress: number) => Record<string, number>;
 }
 
-// Ease curves for smooth gesture envelopes
 function easeInOutQuad(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
@@ -26,74 +25,134 @@ function easeOutBack(t: number): number {
 export const GESTURE_PRESETS: Record<string, GestureDefinition> = {
   greet: {
     name: 'greet',
-    duration: 1.4,
-    cooldown: 20,
+    duration: 1.45,
+    cooldown: 18,
     paramOffsets: (p: number) => {
-      // Warm head tilt + subtle upward nod
       const envelope = Math.sin(p * Math.PI);
       return {
-        ParamAngleZ: 8.0 * envelope,
-        ParamAngleY: 5.0 * Math.sin(p * Math.PI * 2) * envelope,
-        ParamBodyAngleZ: 3.5 * envelope,
-        ParamMouthForm: 0.6 * envelope,
-        ParamEyeLSmile: 0.8 * envelope,
-        ParamEyeRSmile: 0.8 * envelope,
+        ParamAngleZ: 10.5 * envelope,
+        ParamAngleY: 6.0 * Math.sin(p * Math.PI * 2) * envelope,
+        Paramsqh: 0.7 * envelope,
+        ParamMouthForm: 0.65 * envelope,
+        ParamEyeLSmile: 0.85 * envelope,
+        ParamEyeRSmile: 0.85 * envelope,
       };
-    }
+    },
   },
 
   handToFace: {
     name: 'handToFace',
     duration: 1.8,
-    cooldown: 25,
+    cooldown: 22,
     paramOffsets: (p: number) => {
-      // Shy head tilt down-right + heavy blush + eye lowering
       const envelope = easeInOutQuad(Math.sin(p * Math.PI));
       return {
         ParamAngleX: 12.0 * envelope,
-        ParamAngleY: -14.0 * envelope,
-        ParamAngleZ: -6.0 * envelope,
+        ParamAngleY: -12.0 * envelope,
+        ParamAngleZ: -7.5 * envelope,
         ParamCheek: 0.85 * envelope,
-        Param149: 0.9 * envelope, // Custom blush overlay
-        ParamEyeLOpen: -0.3 * envelope,
-        ParamEyeROpen: -0.3 * envelope,
-        ParamBrowLY: -0.3 * envelope,
-        ParamBrowRY: -0.3 * envelope,
+        Param149: 0.88 * envelope,
+        ParamEyeLOpen: -0.35 * envelope,
+        ParamEyeROpen: -0.35 * envelope,
+        ParamBrowLY: -0.25 * envelope,
+        ParamBrowRY: -0.25 * envelope,
       };
-    }
+    },
+  },
+
+  headpat: {
+    name: 'headpat',
+    duration: 1.75,
+    cooldown: 6,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      const nuzzle = Math.sin(p * Math.PI * 3) * 0.35;
+      return {
+        ParamAngleY: 6.5 * envelope + nuzzle * 3.0,
+        ParamAngleZ: -10.5 * envelope + nuzzle * 4.0,
+        ParamAngleX: 5.0 * envelope,
+        ParamEyeLOpen: -0.92 * envelope,
+        ParamEyeROpen: -0.92 * envelope,
+        ParamEyeLSmile: 1.0 * envelope,
+        ParamEyeRSmile: 1.0 * envelope,
+        ParamMouthForm: 0.75 * envelope,
+        ParamCheek: 0.95 * envelope,
+        Param149: 0.85 * envelope,
+        Paramqq: 0.35 * envelope,
+      };
+    },
+  },
+
+  wink: {
+    name: 'wink',
+    duration: 1.05,
+    cooldown: 5,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      return {
+        ParamAngleZ: 11.0 * envelope,
+        ParamAngleX: 6.5 * envelope,
+        ParamAngleY: 3.0 * envelope,
+        ParamEyeROpen: -1.0 * envelope,
+        ParamEyeRSmile: 0.95 * envelope,
+        ParamEyeLSmile: 0.45 * envelope,
+        ParamMouthForm: 0.65 * envelope,
+        Param13: 0.55 * envelope,
+        ParamCheek: 0.45 * envelope,
+      };
+    },
+  },
+
+  curiousTilt: {
+    name: 'curiousTilt',
+    duration: 1.5,
+    cooldown: 8,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      return {
+        ParamAngleZ: 14.5 * envelope,
+        ParamAngleX: -8.0 * envelope,
+        ParamAngleY: 4.5 * envelope,
+        ParamEyeLOpen: 0.25 * envelope,
+        ParamEyeROpen: 0.25 * envelope,
+        ParamBrowLY: 0.55 * envelope,
+        ParamBrowRY: 0.35 * envelope,
+        Param16: 0.35 * envelope,
+        Paramqq: 0.25 * envelope,
+      };
+    },
   },
 
   nod: {
     name: 'nod',
-    duration: 0.9,
+    duration: 0.95,
     cooldown: 10,
     paramOffsets: (p: number) => {
-      // Gentle double agreement nod
       const doubleNod = Math.sin(p * Math.PI * 3);
       const envelope = Math.sin(p * Math.PI);
       return {
-        ParamAngleY: -8.0 * doubleNod * envelope,
-        ParamBodyAngleY: -2.5 * doubleNod * envelope,
+        ParamAngleY: -10.5 * doubleNod * envelope,
+        ParamAngleZ: 2.5 * envelope,
       };
-    }
+    },
   },
 
   surprisedJolt: {
     name: 'surprisedJolt',
-    duration: 1.1,
+    duration: 1.15,
     cooldown: 15,
     paramOffsets: (p: number) => {
-      // Fast recoil up with overshoot, then slow settle
       const envelope = easeOutBack(Math.min(1.0, p * 2.0)) * Math.max(0, 1.0 - p);
       return {
-        ParamAngleY: 15.0 * envelope,
-        ParamAngleX: -4.0 * envelope,
-        ParamBodyAngleY: 6.0 * envelope,
-        ParamEyeLOpen: 0.35 * envelope,
-        ParamEyeROpen: 0.35 * envelope,
-        Param132: 0.6 * envelope, // Flustered/Panic jitter trigger
+        ParamAngleY: 16.0 * envelope,
+        ParamAngleX: -5.0 * envelope,
+        ParamEyeLOpen: 0.45 * envelope,
+        ParamEyeROpen: 0.45 * envelope,
+        ParamBrowLY: 0.7 * envelope,
+        ParamBrowRY: 0.7 * envelope,
+        Param132: 0.65 * envelope,
       };
-    }
+    },
   },
 
   goodnight: {
@@ -101,18 +160,16 @@ export const GESTURE_PRESETS: Record<string, GestureDefinition> = {
     duration: 2.2,
     cooldown: 30,
     paramOffsets: (p: number) => {
-      // Slow drooping eyes + soft tilt down
       const envelope = Math.sin(p * Math.PI);
       return {
-        ParamAngleY: -10.0 * envelope,
-        ParamAngleZ: 5.0 * envelope,
-        ParamEyeLOpen: -0.6 * envelope,
-        ParamEyeROpen: -0.6 * envelope,
+        ParamAngleY: -11.0 * envelope,
+        ParamAngleZ: 6.5 * envelope,
+        ParamEyeLOpen: -0.65 * envelope,
+        ParamEyeROpen: -0.65 * envelope,
         ParamMouthForm: 0.4 * envelope,
-        ParamBodyAngleY: -4.0 * envelope,
       };
-    }
-  }
+    },
+  },
 };
 
 export class GestureController {
@@ -124,7 +181,6 @@ export class GestureController {
   private cooldownTimers: Map<string, number> = new Map();
 
   public update(dt: number): Record<string, number> {
-    // Tick cooldown timers
     for (const [key, time] of this.cooldownTimers.entries()) {
       const remaining = time - dt;
       if (remaining <= 0) {
@@ -141,7 +197,6 @@ export class GestureController {
     const progress = Math.min(1.0, elapsed / preset.duration);
 
     if (progress >= 1.0) {
-      // Finished
       this.activeGesture = null;
       return {};
     }
@@ -149,23 +204,19 @@ export class GestureController {
     return preset.paramOffsets(progress);
   }
 
-  public playGesture(name: string): boolean {
+  public playGesture(name: string, options?: { force?: boolean }): boolean {
     const preset = GESTURE_PRESETS[name];
     if (!preset) {
       console.warn(`[GestureController] Unknown gesture: ${name}`);
       return false;
     }
 
-    // Check rate limit cooldown
-    if (this.cooldownTimers.has(name)) {
-      console.log(`[GestureController] Gesture ${name} is on cooldown (${this.cooldownTimers.get(name)?.toFixed(1)}s remaining).`);
+    if (!options?.force && this.cooldownTimers.has(name)) {
       return false;
     }
 
-    // Trigger gesture
     this.activeGesture = { preset, elapsed: 0 };
     this.cooldownTimers.set(name, preset.cooldown);
-    console.log(`[GestureController] Playing gesture: ${name}`);
     return true;
   }
 
