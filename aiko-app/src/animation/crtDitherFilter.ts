@@ -4,13 +4,14 @@ export type PhosphorPreset = 'auto' | 'katana-cyan' | 'aiko-lavender' | 'amber-c
 export type PhosphorRgb = readonly [number, number, number];
 
 export const PHOSPHOR_TINTS: Record<
-  Exclude<PhosphorPreset, 'auto'> | 'flustered',
+  Exclude<PhosphorPreset, 'auto'> | 'flustered' | 'affectionate',
   PhosphorRgb
 > = {
-  'katana-cyan': [0.74, 0.98, 0.94],
-  'aiko-lavender': [0.82, 0.68, 1.0],
-  'amber-crt': [1.0, 0.78, 0.42],
-  flustered: [1.0, 0.45, 0.52],
+  'aiko-lavender': [0.88, 0.78, 1.0],
+  affectionate: [0.98, 0.74, 0.96],
+  'amber-crt': [1.0, 0.82, 0.56],
+  flustered: [1.0, 0.48, 0.62],
+  'katana-cyan': [0.78, 1.0, 0.94],
 };
 
 export interface CrtDitherFilterOptions {
@@ -36,7 +37,7 @@ export type CrtDitherFilter = PixiNS.Filter & {
 };
 
 const FRAGMENT_SHADER = `
-precision mediump float;
+precision highp float;
 
 varying vec2 vTextureCoord;
 
@@ -54,7 +55,9 @@ uniform float uDitherStrength;
 
 float sampleLum(vec2 uv) {
   vec4 c = texture2D(uSampler, clamp(uv, inputClamp.xy, inputClamp.zw));
-  return dot(c.rgb, vec3(0.299, 0.587, 0.114)) * c.a;
+  if (c.a < 0.01) return 0.0;
+  vec3 rgb = c.rgb / max(c.a, 0.001);
+  return dot(rgb, vec3(0.299, 0.587, 0.114)) * c.a;
 }
 
 // Branchless 4x4 ordered Bayer matrix in [0.0, 0.9375] (GLSL ES 1.00 safe).
@@ -78,45 +81,49 @@ void main(void) {
   vec2 cellUv = clamp(cellCenter * inputSize.zw, inputClamp.xy, inputClamp.zw);
 
   vec4 tex = texture2D(uSampler, cellUv);
-  if (tex.a < 0.01) {
+  if (tex.a < 0.02) {
     gl_FragColor = vec4(0.0);
     return;
   }
 
-  float lumCenter = dot(tex.rgb, vec3(0.299, 0.587, 0.114)) * tex.a;
+  // Un-premultiply PixiJS v6 framebuffer RGB before luminance extraction
+  vec3 unpremul = tex.rgb / max(tex.a, 0.001);
+  float lumCenter = dot(unpremul, vec3(0.299, 0.587, 0.114));
 
-  // Neighborhood contour gradient so Vivian's lashes, brows, eyes & mouth read sharply
-  vec2 tapStep = vec2(cellSize * 0.85) * inputSize.zw;
+  // Signed unsharp-mask detail boost: darkens eyes, lashes, brows & mouth while brightening highlights
+  vec2 tapStep = vec2(cellSize * 0.75) * inputSize.zw;
   float lumL = sampleLum(cellUv - vec2(tapStep.x, 0.0));
   float lumR = sampleLum(cellUv + vec2(tapStep.x, 0.0));
   float lumU = sampleLum(cellUv - vec2(0.0, tapStep.y));
   float lumD = sampleLum(cellUv + vec2(0.0, tapStep.y));
-  float edge = length(vec2(lumR - lumL, lumD - lumU));
+  float lumAvg = 0.25 * (lumL + lumR + lumU + lumD);
+  float detail = lumCenter - lumAvg;
 
-  // Preserve subtle dark silhouettes (skirt/stockings/umbrella) while lifting highlights & lines
-  float baseTone = mix(0.10, 1.0, lumCenter) * tex.a;
-  float rawLum = baseTone + edge * uEdgeBoost;
-  float shaped = pow(clamp(rawLum * uContrast, 0.0, 1.0), 0.88);
+  // S-curve tone shaping for Katana-style luminous whites & crisp dark facial contours
+  float rawLum = clamp(lumCenter * uContrast + detail * (uEdgeBoost * 1.65) - 0.12, 0.0, 1.0);
+  float shaped = pow(max(rawLum, 0.0001), 0.96) * step(0.001, rawLum);
 
-  // Blend continuous halftone dots with 4x4 ordered Bayer dithering
+  // Blend circular halftone dot size with 4x4 ordered Bayer dithering
   float threshold = bayer4x4(cellIdx);
-  float ditherStep = smoothstep(threshold - 0.14, threshold + 0.14, shaped);
-  float cellWeight = mix(shaped, mix(shaped, ditherStep, 0.72), clamp(uDitherStrength, 0.0, 1.0));
+  float ditherStep = smoothstep(threshold - 0.12, threshold + 0.12, shaped);
+  float cellWeight = mix(shaped, mix(shaped, ditherStep, 0.68), clamp(uDitherStrength, 0.0, 1.0));
 
   vec2 local = (px - cellCenter) / (cellSize * 0.5);
   float d = length(local);
 
-  float radius = clamp(cellWeight * (0.92 + uAmplitude * 0.22), 0.0, 1.06);
-  float dotMask = (1.0 - smoothstep(radius - 0.20, radius + 0.07, d)) * step(0.03, cellWeight);
+  // Crisp bright dot per cell, scaled by luminance + voice amplitude
+  float radius = clamp(cellWeight * (0.94 + uAmplitude * 0.20), 0.0, 1.08);
+  float dotMask = (1.0 - smoothstep(radius - 0.22, radius + 0.08, d)) * step(0.04, cellWeight);
 
-  // CRT phosphor halo, horizontal scanlines, and subtle refresh flicker
-  float halo = exp(-d * d * 2.15) * shaped * (0.28 + uAmplitude * 0.50);
-  float scan = 0.88 + 0.12 * sin(px.y * 2.3 + uTime * 2.8);
-  float flicker = 0.975 + 0.025 * sin(uTime * 17.5);
+  // Phosphor bloom halo + subtle CRT scanlines & breathing flicker
+  float halo = exp(-d * d * 2.0) * shaped * (0.34 + uAmplitude * 0.45);
+  float scan = 0.90 + 0.10 * sin(px.y * 2.2 + uTime * 2.6);
+  float flicker = 0.98 + 0.02 * sin(uTime * 17.5);
 
-  float beam = (dotMask * (0.76 + 0.62 * shaped) + halo) * scan * flicker;
-  vec3 color = uColor * beam;
-  float alpha = clamp((dotMask + halo * 0.62) * smoothstep(0.03, 0.20, tex.a), 0.0, 1.0);
+  // White-hot phosphor core on highest luminance cells, tinted halo around it
+  vec3 hotCore = mix(uColor, vec3(0.96, 1.0, 0.99), smoothstep(0.65, 1.0, shaped) * 0.55);
+  vec3 color = hotCore * (dotMask * (0.85 + 0.55 * shaped) + halo) * scan * flicker;
+  float alpha = clamp((dotMask + halo * 0.72) * smoothstep(0.02, 0.15, tex.a), 0.0, 1.0);
 
   gl_FragColor = vec4(color * alpha, alpha);
 }
@@ -151,17 +158,17 @@ export function resolveMoodPhosphorTint(params: {
     oxytocin > 0.65 ||
     /\b(happy|joy|excited|affection|playful|flirt|shy|grateful|romantic)\b/.test(mood)
   ) {
-    return PHOSPHOR_TINTS['aiko-lavender'];
+    return PHOSPHOR_TINTS.affectionate;
   }
-  return PHOSPHOR_TINTS['katana-cyan'];
+  return PHOSPHOR_TINTS['aiko-lavender'];
 }
 
 export function createCrtDitherFilter(
   pixi: typeof PixiNS,
   options: CrtDitherFilterOptions = {},
 ): CrtDitherFilter {
-  const initialColor = options.color ?? PHOSPHOR_TINTS['katana-cyan'];
-  const cellSize = options.cellSize ?? 4.5;
+  const initialColor = options.color ?? PHOSPHOR_TINTS['aiko-lavender'];
+  const cellSize = options.cellSize ?? 3.5;
   const filter = new pixi.Filter(undefined, FRAGMENT_SHADER, {
     uCellSize: cellSize,
     uContrast: options.contrast ?? 1.45,
@@ -171,7 +178,7 @@ export function createCrtDitherFilter(
     uColor: new Float32Array([initialColor[0], initialColor[1], initialColor[2]]),
     uDitherStrength: options.ditherStrength ?? 0.7,
   }) as CrtDitherFilter;
-  filter.padding = Math.ceil(cellSize) + 2;
+  filter.padding = 0;
   return filter;
 }
 

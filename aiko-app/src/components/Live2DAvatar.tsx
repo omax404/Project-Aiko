@@ -32,7 +32,22 @@ interface Live2DAvatarProps {
   offsetX?: number;
   offsetY?: number;
   interactive?: boolean;
+  /** Crop & zoom tightly onto Vivian's face (ideal for compact CRT dot-matrix mode). */
+  faceOnly?: boolean;
+  /** Imperative reaction trigger (increment `id` to fire an expression + gesture). */
+  reactionTrigger?: { id: number; expression?: string; gesture: string } | null;
 }
+
+const FACE_CLICK_REACTIONS: ReadonlyArray<{ expression: string; gesture: string }> = [
+  { expression: 'flirty', gesture: 'wink' },
+  { expression: 'happy', gesture: 'giggle' },
+  { expression: 'shy', gesture: 'headpat' },
+  { expression: 'surprised', gesture: 'surprisedJolt' },
+  { expression: 'flirty', gesture: 'smug' },
+  { expression: 'happy', gesture: 'starstruck' },
+  { expression: 'shy', gesture: 'flustered' },
+  { expression: 'neutral', gesture: 'curiousTilt' },
+];
 
 function requestMotion(model: any, name: string) {
   try {
@@ -53,7 +68,9 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
   chemicals,
   offsetX = 0,
   offsetY = 0,
-  interactive = false
+  interactive = false,
+  faceOnly = false,
+  reactionTrigger = null,
 }) => {
   // Note: `streamingContent` and `amplitude` are intentionally read directly inside
   // `useLive2DExpression`'s 60fps tick via `useNeuralStore.getState()` so token
@@ -89,6 +106,20 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     emotion,
   });
 
+  const faceReactionIdxRef = useRef(0);
+  const lastReactionTriggerIdRef = useRef<number | null>(null);
+
+  // Fire external reaction triggers (reaction buttons, chat events, etc.)
+  useEffect(() => {
+    if (!loaded || !reactionTrigger) return;
+    if (lastReactionTriggerIdRef.current === reactionTrigger.id) return;
+    lastReactionTriggerIdRef.current = reactionTrigger.id;
+    if (reactionTrigger.expression) {
+      triggerExpression(reactionTrigger.expression, 0.92, 420);
+    }
+    playGesture(reactionTrigger.gesture, { force: true });
+  }, [loaded, reactionTrigger, triggerExpression, playGesture]);
+
   // Smooth global cursor gaze tracking (zero React re-renders; updates spring target ref directly)
   useEffect(() => {
     if (!loaded) return;
@@ -98,16 +129,23 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const faceCenterX = rect.left + rect.width * 0.5;
-      const faceCenterY = rect.top + rect.height * 0.34;
+      const faceCenterY = rect.top + rect.height * (faceOnly ? 0.5 : 0.34);
       const nx = (ev.clientX - faceCenterX) / Math.max(rect.width * 0.65, 220);
       const ny = -(ev.clientY - faceCenterY) / Math.max(rect.height * 0.65, 220);
       setGaze(nx, ny);
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, [loaded, setGaze]);
+  }, [loaded, setGaze, faceOnly]);
 
   const handleAvatarInteract = (ev?: React.MouseEvent<HTMLDivElement>) => {
+    if (faceOnly) {
+      const next = FACE_CLICK_REACTIONS[faceReactionIdxRef.current % FACE_CLICK_REACTIONS.length]!;
+      faceReactionIdxRef.current += 1;
+      triggerExpression(next.expression, 0.92, 400);
+      playGesture(next.gesture, { force: true });
+      return;
+    }
     if (ev && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const relY = rect.height > 0 ? (ev.clientY - rect.top) / rect.height : 0.5;
@@ -130,8 +168,8 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
   };
 
   const handleAvatarDoubleClick = () => {
-    triggerExpression('flirty', 0.9, 360);
-    playGesture('wink', { force: true });
+    triggerExpression(faceOnly ? 'happy' : 'flirty', 0.94, 360);
+    playGesture(faceOnly ? 'starstruck' : 'wink', { force: true });
   };
 
   const wasThinkingRef = useRef(false);
@@ -217,20 +255,27 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
           }
         } catch (_) {}
 
-        const calculateScale = () => {
+        const applyFraming = () => {
           const modelW = model.internalModel.originalWidth;
           const modelH = model.internalModel.originalHeight;
-          const scaleX = (width * 0.95) / modelW;
-          const scaleY = (height * 0.95) / modelH;
-          return Math.min(scaleX, scaleY) * externalScale;
+          model.anchor.set(0.5, 0.5);
+          if (faceOnly) {
+            const portraitSpan = Math.min(width, height);
+            const faceScale = ((portraitSpan * 5.4) / modelH) * externalScale;
+            model.scale.set(faceScale);
+            model.position.set(width * 0.36 + offsetX, height * 1.42 + offsetY);
+          } else {
+            const scaleX = (width * 0.95) / modelW;
+            const scaleY = (height * 0.95) / modelH;
+            model.scale.set(Math.min(scaleX, scaleY) * externalScale);
+            model.position.set(width / 2 + offsetX, height / 2 + offsetY);
+          }
         };
 
-        const scale = calculateScale();
-        model.scale.set(scale);
-        model.anchor.set(0.5, 0.5);
-        model.position.set(width / 2 + offsetX, height / 2 + offsetY);
+        applyFraming();
 
         app.stage.addChild(model);
+        app.stage.filterArea = app.screen;
 
         const initialAvatar = stageAvatarRef.current;
         if (initialAvatar.renderMode === 'crt-dither') {
@@ -240,9 +285,9 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
             ditherStrength: initialAvatar.crtDitherMix,
           });
           crtFilterRef.current = filter;
-          model.filters = [filter];
+          app.stage.filters = [filter];
         } else {
-          model.filters = [];
+          app.stage.filters = null;
         }
 
         const onCrtTicker = (delta: number) => {
@@ -259,7 +304,6 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
           filter.uniforms.uDitherStrength = avatarCfg.crtDitherMix;
           filter.uniforms.uAmplitude = liveAmp;
           filter.uniforms.uTime += dt;
-          filter.padding = Math.ceil(avatarCfg.crtCellSize) + 2;
 
           const targetTint = resolveMoodPhosphorTint({
             preset: avatarCfg.crtPhosphor,
@@ -307,8 +351,8 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     return () => {
       destroyed = true;
       try {
-        if (modelRef.current) {
-          modelRef.current.filters = [];
+        if (appRef.current?.stage) {
+          appRef.current.stage.filters = null;
         }
         disposeCrtDitherFilter(crtFilterRef.current);
         crtFilterRef.current = null;
@@ -329,24 +373,34 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
 
     try {
       appRef.current.renderer.resize(width, height);
+      if (appRef.current.stage) {
+        appRef.current.stage.filterArea = appRef.current.screen;
+      }
     } catch (_) {}
 
     const modelW = model.internalModel.originalWidth;
     const modelH = model.internalModel.originalHeight;
 
-    const scaleBaseX = (width * 0.95) / modelW;
-    const scaleBaseY = (height * 0.95) / modelH;
-    const finalScale = Math.min(scaleBaseX, scaleBaseY) * externalScale;
+    if (faceOnly) {
+      const portraitSpan = Math.min(width, height);
+      const faceScale = ((portraitSpan * 5.4) / modelH) * externalScale;
+      model.scale.set(faceScale);
+      model.position.set(width * 0.36 + offsetX, height * 1.42 + offsetY);
+    } else {
+      const scaleBaseX = (width * 0.95) / modelW;
+      const scaleBaseY = (height * 0.95) / modelH;
+      const finalScale = Math.min(scaleBaseX, scaleBaseY) * externalScale;
+      model.scale.set(finalScale);
+      model.position.set(width / 2 + offsetX, height / 2 + offsetY);
+    }
+  }, [externalScale, loaded, width, height, offsetX, offsetY, faceOnly]);
 
-    model.scale.set(finalScale);
-    model.position.set(width / 2 + offsetX, height / 2 + offsetY);
-  }, [externalScale, loaded, width, height, offsetX, offsetY]);
-
-  // Toggle CRT Dot-Matrix filter dynamically without reloading Cubism model
+  // Toggle CRT Dot-Matrix filter dynamically on app.stage with explicit filterArea
   useEffect(() => {
-    const model = modelRef.current;
+    const app = appRef.current;
     const pixi = pixiRef.current;
-    if (!model || !loaded || !pixi) return;
+    if (!app?.stage || !loaded || !pixi) return;
+    app.stage.filterArea = app.screen;
     if (stageAvatar.renderMode === 'crt-dither') {
       const filter = crtFilterRef.current ?? createCrtDitherFilter(pixi, {
         cellSize: stageAvatar.crtCellSize,
@@ -354,9 +408,9 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         ditherStrength: stageAvatar.crtDitherMix,
       });
       crtFilterRef.current = filter;
-      model.filters = [filter];
+      app.stage.filters = [filter];
     } else {
-      model.filters = [];
+      app.stage.filters = null;
     }
   }, [
     loaded,
@@ -446,8 +500,18 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         width,
         height,
         background: isCrtMode
-          ? 'radial-gradient(circle at center, rgba(16, 48, 42, 0.52) 0%, rgba(5, 10, 10, 0.94) 72%)'
-          : 'radial-gradient(circle at center, rgba(184,161,217,0.25) 0%, rgba(26,15,36,0) 70%)'
+          ? faceOnly
+            ? 'radial-gradient(circle at 50% 48%, rgba(168, 130, 255, 0.14) 0%, rgba(18, 14, 26, 0) 70%)'
+            : 'radial-gradient(circle at center, rgba(168, 130, 255, 0.16) 0%, rgba(13, 10, 20, 0.94) 72%)'
+          : 'radial-gradient(circle at center, rgba(184,161,217,0.25) 0%, rgba(26,15,36,0) 70%)',
+        ...(faceOnly
+          ? {
+              WebkitMaskImage:
+                'radial-gradient(ellipse 58% 64% at 50% 50%, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 92%)',
+              maskImage:
+                'radial-gradient(ellipse 58% 64% at 50% 50%, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 92%)',
+            }
+          : {}),
       }}
       className={`relative flex items-center justify-center overflow-hidden ${interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
       role={interactive ? 'button' : undefined}

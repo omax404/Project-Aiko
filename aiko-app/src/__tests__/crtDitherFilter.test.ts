@@ -30,7 +30,7 @@ describe('CRT halftone / Bayer dither filter & stageAvatar settings', () => {
         emotion: 'happy',
         chemicals: { dopamine: 0.8 },
       }),
-    ).toEqual(PHOSPHOR_TINTS['aiko-lavender']);
+    ).toEqual(PHOSPHOR_TINTS.affectionate);
 
     expect(
       resolveMoodPhosphorTint({
@@ -49,7 +49,7 @@ describe('CRT halftone / Bayer dither filter & stageAvatar settings', () => {
         isStreaming: false,
         emotion: 'neutral',
       }),
-    ).toEqual(PHOSPHOR_TINTS['katana-cyan']);
+    ).toEqual(PHOSPHOR_TINTS['aiko-lavender']);
   });
 
   it('normalizes and clamps StageAvatar CRT settings safely via Zod', () => {

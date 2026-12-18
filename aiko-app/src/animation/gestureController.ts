@@ -170,6 +170,131 @@ export const GESTURE_PRESETS: Record<string, GestureDefinition> = {
       };
     },
   },
+
+  giggle: {
+    name: 'giggle',
+    duration: 1.5,
+    cooldown: 4,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      const bounce = Math.abs(Math.sin(p * Math.PI * 4));
+      return {
+        ParamAngleY: (4.0 + 7.0 * bounce) * envelope,
+        ParamAngleZ: 8.5 * Math.sin(p * Math.PI * 2) * envelope,
+        ParamEyeLOpen: -0.82 * envelope,
+        ParamEyeROpen: -0.82 * envelope,
+        ParamEyeLSmile: 1.0 * envelope,
+        ParamEyeRSmile: 1.0 * envelope,
+        ParamMouthForm: 0.9 * envelope,
+        ParamMouthOpenY: (0.28 + 0.42 * bounce) * envelope,
+        ParamCheek: 0.72 * envelope,
+      };
+    },
+  },
+
+  smug: {
+    name: 'smug',
+    duration: 1.65,
+    cooldown: 4,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      return {
+        ParamAngleX: 11.0 * envelope,
+        ParamAngleY: 5.5 * envelope,
+        ParamAngleZ: -12.0 * envelope,
+        ParamEyeLOpen: -0.42 * envelope,
+        ParamEyeROpen: -0.28 * envelope,
+        ParamBrowLY: -0.25 * envelope,
+        ParamBrowRY: 0.55 * envelope,
+        ParamMouthForm: 0.8 * envelope,
+        ParamEyeLSmile: 0.45 * envelope,
+        ParamEyeRSmile: 0.45 * envelope,
+      };
+    },
+  },
+
+  pout: {
+    name: 'pout',
+    duration: 1.7,
+    cooldown: 4,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      return {
+        ParamAngleX: -14.0 * envelope,
+        ParamAngleY: -6.0 * envelope,
+        ParamAngleZ: 9.0 * envelope,
+        ParamEyeLOpen: -0.22 * envelope,
+        ParamEyeROpen: -0.22 * envelope,
+        ParamBrowLY: -0.65 * envelope,
+        ParamBrowRY: -0.65 * envelope,
+        ParamMouthForm: -0.85 * envelope,
+        ParamCheek: 0.65 * envelope,
+      };
+    },
+  },
+
+  starstruck: {
+    name: 'starstruck',
+    duration: 1.6,
+    cooldown: 4,
+    paramOffsets: (p: number) => {
+      const envelope = easeOutBack(Math.min(1.0, p * 2.2)) * Math.max(0, 1.0 - p * 0.85);
+      const bob = Math.sin(p * Math.PI * 3) * 0.5;
+      return {
+        ParamAngleY: (9.0 + bob * 4.0) * envelope,
+        ParamAngleZ: 7.0 * Math.sin(p * Math.PI * 2) * envelope,
+        ParamEyeLOpen: 0.45 * envelope,
+        ParamEyeROpen: 0.45 * envelope,
+        ParamBrowLY: 0.75 * envelope,
+        ParamBrowRY: 0.75 * envelope,
+        ParamMouthForm: 0.95 * envelope,
+        ParamMouthOpenY: 0.52 * envelope,
+        ParamCheek: 0.85 * envelope,
+      };
+    },
+  },
+
+  yawn: {
+    name: 'yawn',
+    duration: 2.1,
+    cooldown: 5,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      return {
+        ParamAngleY: 7.0 * Math.sin(p * Math.PI) - 8.0 * Math.max(0, p - 0.5),
+        ParamAngleZ: -9.0 * envelope,
+        ParamEyeLOpen: -0.88 * envelope,
+        ParamEyeROpen: -0.88 * envelope,
+        ParamBrowLY: 0.35 * envelope,
+        ParamBrowRY: 0.35 * envelope,
+        ParamMouthOpenY: 0.85 * Math.pow(envelope, 1.4),
+        ParamMouthForm: -0.35 * envelope,
+      };
+    },
+  },
+
+  flustered: {
+    name: 'flustered',
+    duration: 1.55,
+    cooldown: 4,
+    paramOffsets: (p: number) => {
+      const envelope = easeInOutQuad(Math.sin(p * Math.PI));
+      const shake = Math.sin(p * Math.PI * 6);
+      return {
+        ParamAngleX: 11.0 * shake * envelope,
+        ParamAngleY: -9.5 * envelope,
+        ParamAngleZ: -8.0 * shake * envelope,
+        ParamEyeBallX: 0.65 * shake * envelope,
+        ParamEyeLOpen: 0.25 * envelope,
+        ParamEyeROpen: 0.25 * envelope,
+        ParamBrowLY: 0.6 * envelope,
+        ParamBrowRY: 0.6 * envelope,
+        ParamMouthOpenY: 0.25 * envelope,
+        ParamCheek: 1.0 * envelope,
+        Param149: 0.95 * envelope,
+      };
+    },
+  },
 };
 
 export class GestureController {
