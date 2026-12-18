@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import { Zap, Sparkles } from 'lucide-react';
+import { Zap, Sparkles, Monitor } from 'lucide-react';
+import { useStageAvatar, setStageAvatar } from '../../stageAvatar';
 import { ChatBubble } from '../ChatBubble';
 import { InputDock } from '../InputDock';
 import { NeuralNode } from '../ui/NeuralNode';
@@ -63,6 +64,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
   );
 
   const stageBg = useStageBackground();
+  const stageAvatar = useStageAvatar();
+  const isCrtMode = stageAvatar.renderMode === 'crt-dither';
   const chatEndRef = useRef<HTMLDivElement>(null);
   const stageBoxRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 720, height: 760 });
@@ -96,7 +99,9 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
       <div
         className="relative flex-1 h-full overflow-hidden flex flex-col items-center justify-center select-none"
         style={{
-          background: stageBgCss(stageBg),
+          background: isCrtMode
+            ? 'radial-gradient(circle at 50% 42%, #0c1f1c 0%, #050a0a 68%, #020505 100%)'
+            : stageBgCss(stageBg),
         }}
       >
         {/* Custom picture / animated GIF background (chosen in Settings > Appearance) */}
@@ -159,8 +164,16 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
           <span
             className="h-2 w-2 rounded-full animate-pulse"
             style={{
-              background: bridgeStatus?.status === 'connected' ? 'var(--accent)' : '#a1a1aa',
-              boxShadow: bridgeStatus?.status === 'connected' ? '0 0 10px var(--accent)' : 'none',
+              background: isCrtMode
+                ? '#74f5d6'
+                : bridgeStatus?.status === 'connected'
+                  ? 'var(--accent)'
+                  : '#a1a1aa',
+              boxShadow: isCrtMode
+                ? '0 0 10px #74f5d6'
+                : bridgeStatus?.status === 'connected'
+                  ? '0 0 10px var(--accent)'
+                  : 'none',
             }}
           />
           <span className="text-xs font-semibold text-white/90 tracking-wide">
@@ -170,6 +183,21 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
             {isThinking ? '· thinking' : isTalking ? '· speaking' : `· ${currentEmotion}`}
           </span>
         </div>
+
+        {/* One-click Live2D ↔ CRT Dot-Matrix switch */}
+        <button
+          type="button"
+          onClick={() => setStageAvatar({ renderMode: isCrtMode ? 'live2d' : 'crt-dither' })}
+          className={`absolute top-4 right-5 z-20 flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-mono backdrop-blur-md transition-all cursor-pointer ${
+            isCrtMode
+              ? 'border-emerald-400/40 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900/70'
+              : 'border-white/10 bg-black/40 text-white/75 hover:text-white hover:border-white/25'
+          }`}
+          title="Switch between Full Live2D and CRT Dot-Matrix shader"
+        >
+          {isCrtMode ? <Monitor size={12} /> : <Sparkles size={12} />}
+          <span>{isCrtMode ? 'CRT Matrix' : 'Live2D'}</span>
+        </button>
 
         {/* Live2D Avatar Canvas - Responsive Full-Body Framing */}
         <div ref={stageBoxRef} className="relative z-10 w-full h-full flex items-center justify-center overflow-hidden">

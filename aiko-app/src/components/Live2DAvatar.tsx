@@ -3,6 +3,14 @@ import { useNeuralStore } from '../store/useNeuralStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useLive2DExpression } from '../animation/useLive2DExpression';
 import { resolveEmotionProfile } from '../animation/emotionProfile';
+import {
+  createCrtDitherFilter,
+  disposeCrtDitherFilter,
+  resolveMoodPhosphorTint,
+  type CrtDitherFilter,
+} from '../animation/crtDitherFilter';
+import { amplitudeBus } from '../store/audioAmplitudeBus';
+import { useStageAvatar } from '../stageAvatar';
 
 interface Live2DAvatarProps {
   modelUrl: string;
@@ -64,6 +72,11 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const appRef = useRef<any>(null);
   const modelRef = useRef<any>(null);
+  const pixiRef = useRef<typeof import('pixi.js') | null>(null);
+  const crtFilterRef = useRef<CrtDitherFilter | null>(null);
+  const stageAvatar = useStageAvatar();
+  const stageAvatarRef = useRef(stageAvatar);
+  stageAvatarRef.current = stageAvatar;
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -160,6 +173,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         }
 
         const PIXI = await import('pixi.js');
+        pixiRef.current = PIXI;
         (window as any).PIXI = PIXI;
         const { Live2DModel } = await import('pixi-live2d-display/cubism4');
         Live2DModel.registerTicker(PIXI.Ticker);
@@ -217,6 +231,53 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         model.position.set(width / 2 + offsetX, height / 2 + offsetY);
 
         app.stage.addChild(model);
+
+        const initialAvatar = stageAvatarRef.current;
+        if (initialAvatar.renderMode === 'crt-dither') {
+          const filter = crtFilterRef.current ?? createCrtDitherFilter(PIXI, {
+            cellSize: initialAvatar.crtCellSize,
+            contrast: initialAvatar.crtContrast,
+            ditherStrength: initialAvatar.crtDitherMix,
+          });
+          crtFilterRef.current = filter;
+          model.filters = [filter];
+        } else {
+          model.filters = [];
+        }
+
+        const onCrtTicker = (delta: number) => {
+          const filter = crtFilterRef.current;
+          const avatarCfg = stageAvatarRef.current;
+          if (!filter || avatarCfg.renderMode !== 'crt-dither') return;
+
+          const dt = Math.max(0.001, Math.min(0.05, (delta || 1) / 60));
+          const storeState = useNeuralStore.getState();
+          const liveAmp = Math.max(0, Math.min(1, Math.max(amplitudeBus.getCurrent(), storeState.amplitude || 0)));
+
+          filter.uniforms.uCellSize = avatarCfg.crtCellSize;
+          filter.uniforms.uContrast = avatarCfg.crtContrast;
+          filter.uniforms.uDitherStrength = avatarCfg.crtDitherMix;
+          filter.uniforms.uAmplitude = liveAmp;
+          filter.uniforms.uTime += dt;
+          filter.padding = Math.ceil(avatarCfg.crtCellSize) + 2;
+
+          const targetTint = resolveMoodPhosphorTint({
+            preset: avatarCfg.crtPhosphor,
+            isThinking: Boolean(storeState.isThinking),
+            isStreaming: Boolean(storeState.streamingContent),
+            emotion: storeState.currentEmotion || emotion,
+            chemicals: storeState.chemicals,
+          });
+          const colorBuf = filter.uniforms.uColor;
+          const blend = 1 - Math.exp(-4.5 * dt);
+          if (colorBuf.length >= 3) {
+            colorBuf[0] = (colorBuf[0] ?? targetTint[0]) + (targetTint[0] - (colorBuf[0] ?? targetTint[0])) * blend;
+            colorBuf[1] = (colorBuf[1] ?? targetTint[1]) + (targetTint[1] - (colorBuf[1] ?? targetTint[1])) * blend;
+            colorBuf[2] = (colorBuf[2] ?? targetTint[2]) + (targetTint[2] - (colorBuf[2] ?? targetTint[2])) * blend;
+          }
+        };
+        app.ticker.add(onCrtTicker);
+
         app.renderer.render(app.stage);
 
         requestMotion(model, 'idle');
@@ -246,6 +307,11 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     return () => {
       destroyed = true;
       try {
+        if (modelRef.current) {
+          modelRef.current.filters = [];
+        }
+        disposeCrtDitherFilter(crtFilterRef.current);
+        crtFilterRef.current = null;
         if (appRef.current?._visibilityCleanup) {
           appRef.current._visibilityCleanup();
         }
@@ -275,6 +341,30 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     model.scale.set(finalScale);
     model.position.set(width / 2 + offsetX, height / 2 + offsetY);
   }, [externalScale, loaded, width, height, offsetX, offsetY]);
+
+  // Toggle CRT Dot-Matrix filter dynamically without reloading Cubism model
+  useEffect(() => {
+    const model = modelRef.current;
+    const pixi = pixiRef.current;
+    if (!model || !loaded || !pixi) return;
+    if (stageAvatar.renderMode === 'crt-dither') {
+      const filter = crtFilterRef.current ?? createCrtDitherFilter(pixi, {
+        cellSize: stageAvatar.crtCellSize,
+        contrast: stageAvatar.crtContrast,
+        ditherStrength: stageAvatar.crtDitherMix,
+      });
+      crtFilterRef.current = filter;
+      model.filters = [filter];
+    } else {
+      model.filters = [];
+    }
+  }, [
+    loaded,
+    stageAvatar.renderMode,
+    stageAvatar.crtCellSize,
+    stageAvatar.crtContrast,
+    stageAvatar.crtDitherMix,
+  ]);
 
   // Map emotions → Vivian's actual .exp3.json filenames
   const EMOTION_MAP: Record<string, string> = {
@@ -348,12 +438,16 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
     );
   }
 
+  const isCrtMode = stageAvatar.renderMode === 'crt-dither';
+
   return (
     <div
       style={{
         width,
         height,
-        background: 'radial-gradient(circle at center, rgba(184,161,217,0.25) 0%, rgba(26,15,36,0) 70%)'
+        background: isCrtMode
+          ? 'radial-gradient(circle at center, rgba(16, 48, 42, 0.52) 0%, rgba(5, 10, 10, 0.94) 72%)'
+          : 'radial-gradient(circle at center, rgba(184,161,217,0.25) 0%, rgba(26,15,36,0) 70%)'
       }}
       className={`relative flex items-center justify-center overflow-hidden ${interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
       role={interactive ? 'button' : undefined}
