@@ -128,6 +128,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [saveError, setSaveError] = useState('');
   const [activeTab, setActiveTab] = useState('persona');
   const [localIp, setLocalIp] = useState<string>('');
   const [localPort, setLocalPort] = useState<number>(Number(new URL(getHubUrl()).port || '8000'));
@@ -264,6 +265,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
       }, 800);
     } catch (e: any) {
       console.error('Failed to save settings:', e);
+      setSaveError(e?.message || 'Save failed — check that the backend is running');
       setSaveStatus('err');
     } finally {
       setSaving(false);
@@ -1083,7 +1085,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
             saveStatus === 'ok' ? 'text-[#4ade80]' :
             saveStatus === 'err' ? 'text-[#f87171]' : 'text-transparent'
           }`}>
-            {saveStatus === 'ok' ? 'Settings saved' : saveStatus === 'err' ? 'Save failed — check that the backend is running' : '.'}
+            {saveStatus === 'ok' ? 'Settings saved' : saveStatus === 'err' ? (saveError || 'Save failed — check that the backend is running') : '.'}
           </span>
           <div className="flex gap-3">
             <button 

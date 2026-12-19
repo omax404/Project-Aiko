@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -82,8 +83,11 @@ class HttpLlmProvider:
             return
 
         headers: dict[str, str] = {"Content-Type": "application/json"}
-        if settings.llm.api_key:
-            headers["Authorization"] = f"Bearer {settings.llm.api_key}"
+        api_key = settings.llm.api_key or (
+            os.environ.get("GROQ_API_KEY", "") if "api.groq.com" in url.lower() else ""
+        )
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
 
         payload: dict[str, Any] = {
             "model": settings.llm.model,
@@ -97,6 +101,14 @@ class HttpLlmProvider:
                 session.post(url, json=payload, headers=headers) as resp,
             ):
                 if resp.status >= 400:
+                    err_body = (await resp.text())[:300]
+                    logger.warning(
+                        "LLM upstream HTTP %s for model=%s url=%s: %s",
+                        resp.status,
+                        settings.llm.model,
+                        url,
+                        err_body,
+                    )
                     raise RuntimeError(f"LLM upstream returned HTTP {resp.status}")
                 async for raw_line in resp.content:
                     line = raw_line.decode("utf-8", errors="ignore").strip()

@@ -96,7 +96,7 @@ class BrainOrchestrator:
         )
 
         # Recall memories and recent history prior to streaming
-        recalled = await self._memories.recall(owner_sub, user_text, limit=5)
+        recalled = await self._memories.recall(owner_sub, user_text, limit=8)
         recent_records = await self._messages.list_for_session(owner_sub, resolved_sid, limit=20)
         history = [
             {"role": rec.role, "content": rec.content}

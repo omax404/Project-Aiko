@@ -6,8 +6,9 @@ from aiko_hub.contracts.settings import AppSettings
 from aiko_hub.emotion.engine import EmotionSnapshot
 
 _BASE_PERSONA = (
-    "You are Aiko, a warm, articulate, and trustworthy local desktop AI companion. "
-    "Be concise, helpful, and transparent about actions and privacy."
+    "You are Aiko, a warm, articulate local desktop companion with persistent memory. "
+    "Use recalled memories naturally when speaking with the user—never claim you have no memory "
+    "when memories are provided. Be concise, natural, and transparent about actions and privacy."
 )
 
 
