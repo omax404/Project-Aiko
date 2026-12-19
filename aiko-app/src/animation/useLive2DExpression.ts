@@ -1,6 +1,6 @@
 /**
  * aiko-app/src/animation/useLive2DExpression.ts
- * AAA Live2D Character Animation System & Layered Blend Tree Engine.
+ * Live2D layered expression and lip-sync controller.
  *
  * Synchronized directly with Live2D's `internalModel.on('beforeModelUpdate')` hook
  * so all 6 procedural layers apply immediately before Cubism Physics (`vivian.physics3.json`)

@@ -1,6 +1,6 @@
 /**
  * aiko-app/src/animation/idleLayer.ts
- * AAA Procedural Idle, Gaze Choreography, & Living Character Engine.
+ * Procedural idle breathing, blinking, and gaze sway layer.
  * Drives multi-harmonic asymmetrical breathing, autonomous curiosity glances,
  * asymmetric single/double biological blinks, idle micro-smiles, subtle lip/cheek
  * micro-movements, and umbrella-hand physics excitation (Paramsqh).

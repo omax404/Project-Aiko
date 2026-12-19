@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, RotateCcw, Film, Sparkles, Trash2, Check } from 'lucide-react';
+import { ImagePlus, RotateCcw, Film, Palette, Trash2, Check } from 'lucide-react';
 import {
   DEFAULT_STAGE_BG,
   STAGE_SCENE_PRESETS,
@@ -326,7 +326,7 @@ export const StageBackgroundSettings: React.FC = () => {
       {/* Mood-Reactive Ambient Aura Toggle */}
       <label className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06] cursor-pointer">
         <span className="flex items-center gap-2 text-[12px] text-[#f0ebe3]">
-          <Sparkles size={13} className="text-[var(--accent)]" />
+          <Palette size={13} className="text-[var(--accent)]" />
           <span>Mood-Reactive Lighting (stage aura shifts with Aiko's emotion)</span>
         </span>
         <input

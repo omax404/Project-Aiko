@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import {
   Plus,
-  Sparkles,
+  Cpu,
+  Loader2,
   Image as ImageIcon,
   X,
   Paperclip
@@ -118,7 +119,7 @@ export function InputDock() {
       <div className="relative group">
         <div className="absolute -inset-1 bg-[var(--p-accent)] blur-2xl rounded-3xl opacity-0 group-focus-within:opacity-[0.04] transition-opacity duration-300 pointer-events-none" />
 
-        {/* Main dock shell — taste-skill: inset-hi top highlight, crisp 1px border */}
+        {/* Main dock shell */}
         <div className="relative flex flex-col gap-0 bg-[var(--bg-surface)] border border-[var(--b1)] rounded-[var(--p-radius)] shadow-[inset_0_1px_0_var(--p-inset-hi),0_8px_24px_-6px_rgba(0,0,0,0.5)] focus-within:border-[var(--b2)] transition-colors duration-150">
 
           {/* Top toolbar row */}
@@ -127,7 +128,7 @@ export function InputDock() {
             <div className="flex items-center gap-1.5">
               <ModelPicker
                 fallbackLabel={apiConfig.model}
-                icon={<Sparkles size={10} className="text-[var(--p-accent)] shrink-0" />}
+                icon={<Cpu size={10} className="text-[var(--p-accent)] shrink-0" />}
               />
             </div>
 
@@ -180,7 +181,7 @@ export function InputDock() {
               ))}
               {isUploading && (
                 <div className="w-9 h-9 flex items-center justify-center animate-spin text-[var(--p-accent)]">
-                  <Sparkles size={14} />
+                  <Loader2 size={14} />
                 </div>
               )}
             </div>
@@ -244,7 +245,7 @@ export function InputDock() {
                       handleImageAttach();
                     }}
                     onSelect={(url) => {
-                      sendMessage(`![Neural_Asset](${url})`);
+                      sendMessage(`![Attachment](${url})`);
                       setShowGifPicker(false);
                     }}
                   />

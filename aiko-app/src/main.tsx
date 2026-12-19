@@ -42,8 +42,8 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
     if (this.state.hasError) {
       return (
         <div style={{ padding: 40, color: '#f87171', background: '#1C1320', height: '100vh', fontFamily: 'monospace' }}>
-          <h1 style={{ fontSize: 24, marginBottom: 20 }}>[NEURAL_LINK_ERROR]</h1>
-          <p style={{ fontSize: 14, color: '#94a3b8', marginBottom: 20 }}>The Aiko interface encountered a critical failure.</p>
+          <h1 style={{ fontSize: 24, marginBottom: 20 }}>Something went wrong</h1>
+          <p style={{ fontSize: 14, color: '#94a3b8', marginBottom: 20 }}>Aiko ran into an unexpected error.</p>
           <pre style={{ background: '#2A1B30', padding: 20, borderRadius: 12, overflow: 'auto', fontSize: 12 }}>
             {this.state.error?.toString()}
           </pre>
@@ -51,7 +51,7 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
             onClick={() => window.location.reload()}
             style={{ marginTop: 20, padding: '10px 20px', background: '#C9A8D9', border: 'none', borderRadius: 8, color: '#1C1320', fontWeight: 'bold', cursor: 'pointer' }}
           >
-            Reconnect Neural Interface
+            Reload Aiko
           </button>
         </div>
       );

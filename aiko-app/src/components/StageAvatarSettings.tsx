@@ -1,5 +1,5 @@
 import React from 'react';
-import { Monitor, RotateCcw, Sparkles } from 'lucide-react';
+import { Monitor, RotateCcw, ScanFace } from 'lucide-react';
 import type { PhosphorPreset } from '../animation/crtDitherFilter';
 import {
   DEFAULT_STAGE_AVATAR,
@@ -74,14 +74,14 @@ export const StageAvatarSettings: React.FC = () => {
           }`}
           aria-pressed={avatar.renderMode === 'live2d'}
         >
-          <Sparkles size={13} /> Full Live2D
+          <ScanFace size={13} /> Full Live2D
         </button>
         <button
           type="button"
           onClick={() => update({ renderMode: 'crt-dither' })}
           className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border text-[12px] font-medium transition-all ${
             avatar.renderMode === 'crt-dither'
-              ? 'border-emerald-400/55 bg-emerald-400/15 text-emerald-100'
+              ? 'border-[var(--accent)]/60 bg-[var(--accent)]/15 text-[#f0ebe3]'
               : 'border-white/[0.06] bg-white/[0.02] text-[#9a8f7e] hover:text-[#f0ebe3]'
           }`}
           aria-pressed={avatar.renderMode === 'crt-dither'}
@@ -92,7 +92,7 @@ export const StageAvatarSettings: React.FC = () => {
 
       {/* CRT Dot-Matrix Shader Tuning */}
       {avatar.renderMode === 'crt-dither' && (
-        <div className="flex flex-col gap-2.5 p-2.5 rounded-lg bg-[#050a0a]/90 border border-emerald-400/20">
+        <div className="flex flex-col gap-2.5 p-2.5 rounded-lg bg-[#120e1a]/90 border border-[var(--accent)]/20">
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] text-[#9a8f7e]">Phosphor Tint</span>
             <div className="grid grid-cols-2 gap-1.5">

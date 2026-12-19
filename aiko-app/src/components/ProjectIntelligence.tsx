@@ -42,9 +42,9 @@ export function ProjectIntelligence({ isOpen, onClose }: ProjectIntelligenceProp
             {/* Header */}
             <div className="h-28 px-10 border-b border-[var(--b1)] flex items-center justify-between bg-gradient-to-br from-[var(--accent)]/5 to-transparent">
               <div className="flex flex-col gap-1.5">
-                <h2 className="text-[12px] font-medium text-[#9a8f7e] uppercase tracking-wider">Neural Module Workspace</h2>
+                <h2 className="text-[12px] font-medium text-[#9a8f7e] uppercase tracking-wider">Workspace</h2>
                 <div className="flex items-center gap-4">
-                   <h1 className="text-2xl font-bold text-[#f0ebe3] tracking-tight brand-text">Workspace Intelligence</h1>
+                   <h1 className="text-2xl font-bold text-[#f0ebe3] tracking-tight brand-text">Project Files</h1>
                    <div className="px-2.5 py-1 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[11px] font-medium text-[var(--accent)]">Active</div>
                 </div>
               </div>
@@ -73,7 +73,7 @@ export function ProjectIntelligence({ isOpen, onClose }: ProjectIntelligenceProp
                  <Search size={14} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#5a5248] group-focus-within:text-[var(--accent)] transition-colors" />
                  <input 
                    type="text" 
-                   placeholder="Search neural nodes and files..."
+                   placeholder="Search files..."
                    value={searchQuery}
                    onChange={(e) => setSearchQuery(e.target.value)}
                    className="w-full h-14 bg-[var(--bg-input)] border border-[var(--b1)] rounded-2xl pl-14 pr-6 text-[13px] font-medium text-[#f0ebe3] focus:outline-none focus:border-[var(--accent)]/30 transition-all placeholder:text-[#5a5248]"
@@ -118,7 +118,7 @@ export function ProjectIntelligence({ isOpen, onClose }: ProjectIntelligenceProp
                    <div className="w-20 h-20 rounded-full border-2 border-dashed border-[var(--b1)] flex items-center justify-center opacity-50">
                       <Box size={32} />
                    </div>
-                   <span className="text-[13px] font-medium px-4 text-center">No neural clusters mapped to workspace criteria</span>
+                   <span className="text-[13px] font-medium px-4 text-center">No matching files found</span>
                 </div>
               )}
             </div>
@@ -128,13 +128,13 @@ export function ProjectIntelligence({ isOpen, onClose }: ProjectIntelligenceProp
                <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
                      <div className="w-1.5 h-1.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]" />
-                     <span className="text-[11px] font-medium text-[#9a8f7e] uppercase tracking-wider">Core Locked</span>
+                     <span className="text-[11px] font-medium text-[#9a8f7e] uppercase tracking-wider">Synced</span>
                   </div>
                   <div className="w-px h-3 bg-white/10" />
-                  <span className="text-[11px] font-medium text-[#5a5248] uppercase tracking-wider">{structure.length} Entities Subscribed</span>
+                  <span className="text-[11px] font-medium text-[#5a5248] uppercase tracking-wider">{structure.length} items</span>
                </div>
                
-               <span className="text-[11px] font-medium text-[#5a5248] italic">Aiko Neural Link // v3.0 stable</span>
+               <span className="text-[11px] font-medium text-[#5a5248]">Aiko v3.0</span>
             </div>
           </motion.div>
         </motion.div>

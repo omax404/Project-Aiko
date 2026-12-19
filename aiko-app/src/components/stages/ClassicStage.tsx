@@ -161,7 +161,7 @@ export function ClassicStage({ activeArtifactCode }: ClassicStageProps) {
                   )}
                 </AnimatePresence>
 
-                {/* Thinking Loader — Advanced Neural Style */}
+                {/* Thinking indicator */}
                 <AnimatePresence>
                   {isThinking && !streamingContent && (
                     <motion.div
@@ -177,7 +177,7 @@ export function ClassicStage({ activeArtifactCode }: ClassicStageProps) {
                       </div>
                       <div className="flex flex-col gap-2.5 flex-1">
                         <div className="flex items-center gap-3">
-                          <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--accent)]/60">Neural_Synthesis</span>
+                          <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--accent)]/70">Thinking</span>
                           <ThinkingDots />
                         </div>
                         <SkeletonLoader />

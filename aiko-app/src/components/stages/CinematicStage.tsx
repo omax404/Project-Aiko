@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import { Zap, Sparkles, Monitor } from 'lucide-react';
+import { Zap, Monitor, ScanFace } from 'lucide-react';
 import { useStageAvatar, setStageAvatar } from '../../stageAvatar';
 import { ChatBubble } from '../ChatBubble';
 import { InputDock } from '../InputDock';
@@ -232,7 +232,7 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
             className="absolute top-4 right-5 z-20 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-[11px] font-mono text-white/75 hover:text-white hover:border-[var(--accent)]/40 backdrop-blur-md transition-all cursor-pointer"
             title="Switch to CRT Face Matrix mode"
           >
-            <Sparkles size={12} />
+            <ScanFace size={12} />
             <span>Live2D</span>
           </button>
 
@@ -326,7 +326,7 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
           <div className="flex flex-col items-center pt-3 pb-2 border-b border-white/[0.05] bg-black/15">
             <div
               className="rounded-2xl overflow-hidden"
-              title="Click Aiko's face for a reaction, double-click for sparkle!"
+              title="Click Aiko's face to trigger a reaction"
             >
               <Live2DAvatar
                 modelUrl="/live2d/vivian/vivian.model3.json"
@@ -373,7 +373,7 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                 <div className="flex flex-col items-center mb-3">
                   <div
                     className="rounded-3xl overflow-hidden"
-                    title="Click Aiko's face for a reaction, double-click for sparkle!"
+                    title="Click Aiko's face to trigger a reaction"
                   >
                     <Live2DAvatar
                       modelUrl="/live2d/vivian/vivian.model3.json"
@@ -397,7 +397,7 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                         onClick={() => fireCrtReaction(r.label, r.expression, r.gesture)}
                         className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono border transition-all cursor-pointer ${
                           activeReactionLabel === r.label
-                            ? 'border-[var(--accent)]/60 bg-[var(--accent)]/20 text-[var(--accent)] shadow-[0_0_12px_rgba(184,154,255,0.25)]'
+                            ? 'border-[var(--accent)]/60 bg-[var(--accent)]/20 text-[var(--accent)]'
                             : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white hover:border-[var(--accent)]/40 hover:bg-[var(--accent)]/10'
                         }`}
                       >
@@ -407,35 +407,35 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                   </div>
                 </div>
               ) : (
-                <Sparkles size={24} className="text-[var(--accent)]/60 mb-2.5" />
+                <ScanFace size={22} className="text-[var(--accent)]/60 mb-2.5" />
               )}
-              <p className="text-xs font-semibold text-white/80">Ready when you are</p>
+              <p className="text-xs font-semibold text-white/80">Start a conversation</p>
               <p className="text-[11px] text-white/45 mt-1 max-w-[260px]">
-                Drop a course PDF, ask Aiko to help on your PC, or start a daily study / recap session:
+                Ask a question, drop a file, or pick a prompt below.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-2 w-full max-w-[320px] text-left">
                 {[
                   {
-                    badge: '📚 Gentle Study',
-                    title: 'Teach Me Gently',
+                    badge: 'Study',
+                    title: 'Teach me gently',
                     prompt:
                       'Teach me gently without the stress: I want to break down my study topic step-by-step. Comfort before correcting, draw it out clearly with formulas and diagrams, and check in as we go.',
                   },
                   {
-                    badge: '🖥️ PC Helper',
-                    title: 'Check My Screen',
+                    badge: 'Screen',
+                    title: 'Check my screen',
                     prompt:
                       'Look at my screen and summarize what I am working on right now, plus suggest the next step.',
                   },
                   {
-                    badge: '🌙 Daily Recap',
-                    title: 'Evening Summary',
+                    badge: 'Recap',
+                    title: 'Evening summary',
                     prompt:
                       'Give me a short evening recap of what we worked on today and help me plan my top 3 priorities for tomorrow.',
                   },
                   {
-                    badge: '🎨 Customize',
-                    title: 'Background & Persona',
+                    badge: 'Customize',
+                    title: 'Background & persona',
                     action: () => onOpenSettings?.(),
                   },
                 ].map((chip) => (

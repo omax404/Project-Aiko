@@ -6,7 +6,7 @@ import {
   Play,
   Pause,
   Upload,
-  Sparkles,
+  MessageSquareText,
   FileText,
   Send,
   Compass
@@ -519,7 +519,7 @@ export const StudyModeWorkspace: React.FC = () => {
                 : 'text-white/60 hover:text-white'
             }`}
           >
-            <span>🌿 Sage</span>
+            <span>Sage</span>
             <span className="text-[9.5px] opacity-70 hidden md:inline">Soft & Nurturing</span>
           </button>
           <button
@@ -530,7 +530,7 @@ export const StudyModeWorkspace: React.FC = () => {
                 : 'text-white/60 hover:text-white'
             }`}
           >
-            <span>🪻 Lavender</span>
+            <span>Lavender</span>
             <span className="text-[9.5px] opacity-70 hidden md:inline">Direct & Gentle</span>
           </button>
           <button
@@ -541,7 +541,7 @@ export const StudyModeWorkspace: React.FC = () => {
                 : 'text-white/60 hover:text-white'
             }`}
           >
-            <span>🌹 Rose</span>
+            <span>Rose</span>
             <span className="text-[9.5px] opacity-70 hidden md:inline">Playful</span>
           </button>
         </div>
@@ -595,7 +595,7 @@ export const StudyModeWorkspace: React.FC = () => {
                     : 'text-white/60 hover:text-white'
                 }`}
               >
-                <Sparkles size={13} />
+                <MessageSquareText size={13} />
                 <span>Tell It to Aiko</span>
               </button>
             </div>
@@ -687,7 +687,7 @@ export const StudyModeWorkspace: React.FC = () => {
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-white/80 flex items-center gap-1.5">
-                    <Sparkles size={13} className="text-[var(--accent)]" />
+                    <MessageSquareText size={13} className="text-[var(--accent)]" />
                     <span>Step-by-Step Whiteboard Proof</span>
                   </span>
                   <span className="text-[11px] text-white/40">
@@ -848,7 +848,7 @@ export const StudyModeWorkspace: React.FC = () => {
             <div className="flex-1 flex flex-col gap-4">
               <div className="p-4 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-[var(--accent)] text-[13px] font-semibold">
-                  <Sparkles size={16} />
+                  <MessageSquareText size={16} />
                   <span>Explain It Back to Aiko (Active Recall)</span>
                 </div>
                 <p className="text-[12px] text-white/70 leading-relaxed">
@@ -941,7 +941,7 @@ export const StudyModeWorkspace: React.FC = () => {
                         Back to Lesson
                       </button>
                     )}
-                    <span>{isThinking ? '💭 Thinking...' : isPaused ? '⏸️ Paused' : '🎙️ Narrating'}</span>
+                    <span>{isThinking ? 'Thinking...' : isPaused ? 'Paused' : 'Narrating'}</span>
                   </div>
                 </div>
                 <p className="text-[12px] text-white/90 leading-relaxed font-sans max-h-28 overflow-y-auto">

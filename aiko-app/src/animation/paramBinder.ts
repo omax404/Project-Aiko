@@ -1,6 +1,6 @@
 /**
  * aiko-app/src/animation/paramBinder.ts
- * AAA Multi-Layer Animation Parameter Binder (Vivian Cubism 4 Rig).
+ * Multi-layer Cubism 4 parameter binder for the Vivian Live2D model.
  *
  * Feeds all primary kinematic & facial expression drivers into Live2D BEFORE
  * `physics.evaluate()` (`vivian.physics3.json`, 63 pendulum chains) so that

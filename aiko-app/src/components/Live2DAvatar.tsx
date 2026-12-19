@@ -399,7 +399,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         requestMotion(model, 'idle');
 
         setLoaded(true);
-        console.log('[Live2D] ✅ Model loaded successfully:', modelUrl);
+        console.log('[Live2D] Model loaded:', modelUrl);
 
         // Power Optimization: Throttle PIXI renderer FPS when window/tab is hidden
         const handleVisibility = () => {
@@ -413,7 +413,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         };
 
       } catch (err: any) {
-        console.error('[Live2D] ❌ Failed to initialize:', err);
+        console.error('[Live2D] Failed to initialize:', err);
         setError(err.message || 'Unknown error');
       }
     };
@@ -557,7 +557,7 @@ export const Live2DAvatar: React.FC<Live2DAvatarProps> = React.memo(({
         style={{ width, height }}
         className="flex flex-col items-center justify-center text-center p-4 gap-2"
       >
-        <div className="text-2xl">⚠️</div>
+        <div className="text-xs font-mono uppercase tracking-wider text-red-400">Live2D Error</div>
         <p className="text-[10px] text-red-400 font-mono leading-relaxed break-all">
           {error}
         </p>

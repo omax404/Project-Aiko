@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNeuralStore } from '../store/useNeuralStore';
 import { useShallow } from 'zustand/react/shallow';
-import { Zap, Sparkles, BrainCircuit, Eye } from 'lucide-react';
+import { Zap, Info, BrainCircuit, Eye } from 'lucide-react';
 
 export function NeuralControlPanel() {
   // Field selectors: this panel is always mounted next to the dashboard, so a
@@ -84,7 +84,7 @@ export function NeuralControlPanel() {
         <div className="flex items-center gap-2">
           <BrainCircuit size={14} className="text-[var(--accent)]" />
           <span className="text-[13px] font-semibold text-[#f0ebe3]">
-            Neural Control
+            Mood & Avatar
           </span>
         </div>
         
@@ -185,7 +185,7 @@ export function NeuralControlPanel() {
           <>
             {manualOverrideEnabled && (
               <div className="bg-[var(--accent)]/5 border border-[var(--accent)]/10 rounded-md p-2 text-[11px] text-[var(--accent)]/80 leading-normal flex items-start gap-2">
-                <Sparkles size={12} className="text-[var(--accent)] shrink-0 mt-0.5" />
+                <Info size={12} className="text-[var(--accent)] shrink-0 mt-0.5" />
                 <span>Override active. Slide levels to trigger real-time emotional behaviors.</span>
               </div>
             )}

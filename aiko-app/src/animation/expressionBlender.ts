@@ -1,6 +1,6 @@
 /**
  * aiko-app/src/animation/expressionBlender.ts
- * AAA Expression & Emotion Layer Blender with smooth 350-500ms cross-fade transitions.
+ * Expression layer blender with 350-500ms cross-fade transitions.
  * Combines eyebrows + eyes + mouth + cheek blush + custom overlay masks.
  */
 

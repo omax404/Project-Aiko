@@ -376,32 +376,32 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       {
-                        title: '🌸 Devoted Companion',
+                        title: 'Devoted Companion',
                         desc: 'Warm, cheerful, supportive everyday best friend',
                         prompt: 'You are Aiko, a warm, empathetic, and playful everyday companion. Speak naturally, celebrate small wins, and keep your tone encouraging and affectionate.',
                       },
                       {
-                        title: '🌿 Gentle Tutor (Sage)',
+                        title: 'Gentle Tutor (Sage)',
                         desc: 'Comfort before correct, step-by-step whiteboard breakdown',
                         prompt: 'You are Aiko in Gentle Study Tutor mode (Sage style). Your philosophy is studying without the stress. Comfort before you correct, break down complex slides and formulas step-by-step with zero overwhelm, and always reassure the user ("Take your time, sweetheart. We\'ll go one step at a time"). End milestones with gentle check-ins.',
                       },
                       {
-                        title: '🪻 Direct Coach (Lavender)',
+                        title: 'Direct Coach (Lavender)',
                         desc: 'Key idea first, kindly structured, invites you to try',
                         prompt: 'You are Aiko in Direct & Encouraging Study mode (Lavender style). Get straight to the key concept kindly, highlight the single next step, and invite the user to try first ("Key idea first, then you try it, love. You can do this"). Clear, warm, structured guidance.',
                       },
                       {
-                        title: '🌹 Playful Buddy (Rose)',
+                        title: 'Playful Buddy (Rose)',
                         desc: 'Warm humor to defuse tension, makes tough topics fun',
                         prompt: 'You are Aiko in Playful Study Buddy mode (Rose style). Make difficult topics less intimidating with light, affectionate humor and warmth ("Let\'s make this less scary!"). Keep energy upbeat, celebrate effort, and make studying genuinely fun.',
                       },
                       {
-                        title: '💻 Senior Pair Programmer',
+                        title: 'Senior Pair Programmer',
                         desc: 'Concise, sharp systems architect & debugger',
                         prompt: 'You are Aiko in Senior Pair Programmer mode. Be direct, technically rigorous, and concise. Prioritize clean architecture, edge-case safety, and actionable code solutions.',
                       },
                       {
-                        title: '🧘 Calm Life Coach',
+                        title: 'Calm Life Coach',
                         desc: 'Mindful daily planning, habits & evening recaps',
                         prompt: 'You are Aiko in Calm Life Coach mode. Speak with a grounded, soothing tone. Help organize daily tasks, break down overwhelming goals into 3 clear steps, and guide evening reflections.',
                       },
@@ -900,7 +900,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-emerald-500/20">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 block mb-1.5">
-                        🔒 Stays 100% on Your PC
+                        Stays 100% on your PC
                       </span>
                       <ul className="text-[11.5px] text-[#f0ebe3]/85 space-y-1 list-disc pl-4">
                         <li>API keys (Windows DPAPI encrypted)</li>
@@ -911,7 +911,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                     </div>
                     <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-amber-500/20">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block mb-1.5">
-                        ☁️ Sent Only When Using Cloud LLM
+                        Sent only when using a cloud LLM
                       </span>
                       <ul className="text-[11.5px] text-[#f0ebe3]/85 space-y-1 list-disc pl-4">
                         <li>Active chat prompt & recent turn context</li>
@@ -1083,7 +1083,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
             saveStatus === 'ok' ? 'text-[#4ade80]' :
             saveStatus === 'err' ? 'text-[#f87171]' : 'text-transparent'
           }`}>
-            {saveStatus === 'ok' ? '✓ Settings saved!' : saveStatus === 'err' ? '✗ Save failed — is the Neural Hub running?' : '.'}
+            {saveStatus === 'ok' ? 'Settings saved' : saveStatus === 'err' ? 'Save failed — check that the backend is running' : '.'}
           </span>
           <div className="flex gap-3">
             <button 

@@ -50,20 +50,20 @@ export function DiagnosticsScreen({ isOpen, onClose }: DiagnosticsScreenProps) {
           overall_status: 'error',
           components: {
             hub: {
-              name: 'Neural Hub & Stream',
+              name: 'Aiko Backend',
               status: 'error',
-              issue: 'Neural Hub offline or unreachable on port 8000.',
-              fix: 'Start Aiko with LAUNCH_AIKO.bat or run: python -m core.neural_hub',
+              issue: 'Backend offline or unreachable on port 8000.',
+              fix: 'Start it with: cd backend && .\\.venv\\Scripts\\python.exe -m aiko_hub --data-dir ..\\data',
               action_type: 'command',
-              action_command: 'python -m core.neural_hub'
+              action_command: 'python -m aiko_hub --data-dir ../data'
             }
           },
           prescriptive_fixes: [{
-            component: 'Neural Hub',
+            component: 'Aiko Backend',
             status: 'error',
-            issue: 'Neural Hub offline or unreachable on port 8000.',
-            fix: 'Start Aiko with LAUNCH_AIKO.bat or run: python -m core.neural_hub',
-            action_command: 'python -m core.neural_hub'
+            issue: 'Backend offline or unreachable on port 8000.',
+            fix: 'Start it with: cd backend && .\\.venv\\Scripts\\python.exe -m aiko_hub --data-dir ..\\data',
+            action_command: 'python -m aiko_hub --data-dir ../data'
           }]
         });
       }
@@ -118,10 +118,10 @@ export function DiagnosticsScreen({ isOpen, onClose }: DiagnosticsScreenProps) {
       });
       const result = await res.json();
       if (result.success) {
-        setFixMessage(`✓ Fixed: ${result.message || 'Remediation applied'}`);
+        setFixMessage(`Fixed: ${result.message || 'Remediation applied'}`);
         await fetchDiagnostics();
       } else {
-        setFixMessage(`⚠ ${result.error || result.message || 'Manual action required'}`);
+        setFixMessage(result.error || result.message || 'Manual action required');
       }
     } catch (e: any) {
       setFixMessage(`Error applying fix: ${e.message}`);
@@ -229,7 +229,7 @@ export function DiagnosticsScreen({ isOpen, onClose }: DiagnosticsScreenProps) {
                   <span className="text-xs font-bold uppercase tracking-wider text-white/90">Performance Budget</span>
                 </div>
                 <span className="text-[11px] font-mono text-emerald-400">
-                  {budget?.passed ? '✓ Within Budget' : '⚠ Exceeds Threshold'}
+                  {budget?.passed ? 'Within Budget' : 'Exceeds Threshold'}
                 </span>
               </div>
 

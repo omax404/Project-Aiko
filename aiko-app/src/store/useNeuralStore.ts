@@ -454,7 +454,7 @@ async function connectSocket() {
                 ...s.messages,
                 {
                   role: 'system',
-                  content: `⚠️ ${errDetail}`,
+                  content: errDetail,
                   timestamp: new Date().toISOString(),
                 },
               ],

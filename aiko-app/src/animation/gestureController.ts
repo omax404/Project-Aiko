@@ -1,6 +1,6 @@
 /**
  * aiko-app/src/animation/gestureController.ts
- * AAA One-Shot Gesture & Interactive Reaction System for Vivian Live2D.
+ * One-shot gesture and reaction controller for the Vivian Live2D model.
  * Supports smooth overlapping gestures (greet, handToFace, nod, surprisedJolt,
  * goodnight, wink, headpat, curiousTilt) that layer cleanly over idle/physics.
  */

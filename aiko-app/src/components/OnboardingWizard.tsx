@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNeuralStore, getHubUrl, getAuthHeaders } from '../store/useNeuralStore';
-import { ChevronLeft, ChevronRight, Cloud, Cpu, HardDrive, KeyRound, Sparkles, UserRound, Globe, Zap, Bot } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cloud, Cpu, HardDrive, KeyRound, UserRound, Globe, Zap, Bot, SlidersHorizontal } from 'lucide-react';
 
 export type ProviderId =
   | 'OpenRouter'
@@ -49,7 +49,7 @@ const providers: ProviderOption[] = [
     defaultUrl: 'https://api.openai.com/v1/chat/completions',
     defaultModel: 'gpt-4o',
     keyPlaceholder: 'sk-proj-...',
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     requiresKey: true,
   },
   {
@@ -245,8 +245,8 @@ export function OnboardingWizard() {
         {/* Left hero aesthetic column */}
         <div className="relative flex flex-col justify-between border-b border-white/10 bg-gradient-to-b from-[#1c1626] to-[#120e1a] p-8 md:w-[360px] md:shrink-0 md:border-b-0 md:border-r">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-              <Sparkles size={13} /> Welcome to Aiko
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold tracking-wide text-[var(--accent)]">
+              Welcome to Aiko
             </div>
             <h1 id="setup-title" className="mt-5 text-2xl font-bold leading-tight text-white tracking-tight">
               Make room for a companion that feels like yours.
