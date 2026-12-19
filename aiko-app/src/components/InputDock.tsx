@@ -8,7 +8,7 @@ import {
   Paperclip
 } from "lucide-react";
 import { clsx } from 'clsx';
-import { useNeuralStore } from "../store/useNeuralStore";
+import { useNeuralStore, resolveHubUrl, getAuthHeaders } from "../store/useNeuralStore";
 import { GifPicker } from "./GifPicker";
 import { ModelPicker } from "./ModelPicker";
 import { AnimatePresence } from "framer-motion";
@@ -25,12 +25,110 @@ export function InputDock() {
   const sendMessage = useNeuralStore((s) => s.sendMessage);
   const isThinking = useNeuralStore((s) => s.isThinking);
   const isListening = useNeuralStore((s) => s.isListening);
-  const startListening = useNeuralStore((s) => s.startListening);
   const apiConfig = useNeuralStore((s) => s.apiConfig);
   const uploadFile = useNeuralStore((s) => s.uploadFile);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        mediaRecorderRef.current?.stop();
+      } catch (_) {}
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
+  const stopTracks = () => {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+  };
+
+  const transcribeBlob = async (blob: Blob) => {
+    if (blob.size === 0) return;
+    setIsTranscribing(true);
+    setVoiceError(null);
+    try {
+      const hubUrl = await resolveHubUrl();
+      const headers = await getAuthHeaders();
+      const form = new FormData();
+      const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'mp4' : 'webm';
+      form.append('file', blob, `voice.${ext}`);
+      const res = await fetch(`${hubUrl}/api/voice/transcribe`, {
+        method: 'POST',
+        headers,
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || `HTTP ${res.status}`);
+      }
+      const transcript = typeof data?.text === 'string' ? data.text.trim() : '';
+      if (transcript) {
+        sendMessage(transcript);
+      }
+    } catch (err: any) {
+      setVoiceError(err?.message || 'Voice transcription failed');
+      window.setTimeout(() => setVoiceError(null), 4000);
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const handleToggleMic = async () => {
+    if (isTranscribing) return;
+    if (isRecording) {
+      setIsRecording(false);
+      try {
+        mediaRecorderRef.current?.stop();
+      } catch (_) {
+        stopTracks();
+      }
+      return;
+    }
+    setVoiceError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceError('Microphone recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (ev: BlobEvent) => {
+        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const type = recorder.mimeType || 'audio/webm';
+        const blob = new Blob(audioChunksRef.current, { type });
+        audioChunksRef.current = [];
+        stopTracks();
+        void transcribeBlob(blob);
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch (err: any) {
+      stopTracks();
+      setVoiceError(err?.message || 'Microphone access denied');
+      window.setTimeout(() => setVoiceError(null), 4000);
+    }
+  };
+
+  const micActive = isRecording || isListening || isTranscribing;
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -146,13 +244,18 @@ export function InputDock() {
               <GothicButton
                 icon="mic"
                 size="sm"
-                onClick={() => { if (!isListening) startListening(); }}
-                title={isListening ? "Listening..." : "Voice Input"}
-                active={isListening}
-                className={isListening ? "animate-pulse ring-1 ring-[var(--p-accent)] ring-offset-1 ring-offset-[var(--bg-surface)]" : ""}
+                onClick={() => void handleToggleMic()}
+                title={isRecording ? "Stop & send voice" : isTranscribing ? "Transcribing..." : "Voice Input (Groq Whisper)"}
+                active={micActive}
+                className={micActive ? "animate-pulse ring-1 ring-[var(--p-accent)] ring-offset-1 ring-offset-[var(--bg-surface)]" : ""}
               />
             </div>
           </div>
+          {voiceError && (
+            <div className="px-3 py-1 text-[11px] text-red-300 bg-red-950/30 border-b border-red-500/20">
+              {voiceError}
+            </div>
+          )}
 
           {/* File attachment strip */}
           {(pendingFiles.length > 0 || isUploading) && (

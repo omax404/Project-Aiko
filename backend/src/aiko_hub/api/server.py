@@ -23,6 +23,7 @@ from aiko_hub.api.routes_memories import register_memory_routes
 from aiko_hub.api.routes_sessions import register_session_routes
 from aiko_hub.api.routes_settings import register_settings_routes
 from aiko_hub.api.routes_system import register_system_routes
+from aiko_hub.api.routes_voice import register_voice_routes
 from aiko_hub.api.websocket import WsSessionHub
 from aiko_hub.container import AppContainer
 from aiko_hub.logging import configure_logging
@@ -87,6 +88,7 @@ def create_app(
     register_action_routes(app)
     register_session_routes(app)
     register_memory_routes(app)
+    register_voice_routes(app)
     app.router.add_get("/ws", ws_hub.handle_ws)
     return app
 
