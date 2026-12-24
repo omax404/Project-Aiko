@@ -58,7 +58,9 @@ async function saveSettingsToBackend(settings: any): Promise<void> {
     voice: settings.tts
       ? {
           enabled: Boolean(settings.tts.enabled),
-          voice_id: settings.tts.voice || 'alba',
+          provider: String(settings.tts.provider || 'elevenlabs').toLowerCase(),
+          voice_id: settings.tts.voice || 'FGY2WhTYpPnrIDTdsKH5',
+          ...(settings.tts.api_key !== undefined ? { api_key: settings.tts.api_key } : {}),
           speed: Number(settings.tts.speed || 1.0),
         }
       : undefined,
@@ -110,8 +112,8 @@ async function saveSettingsToBackend(settings: any): Promise<void> {
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, onSave, onOpenDiagnostics }) => {
   const defaultSettings = {
-    llm: { url: 'https://api.llm7.io/v1/chat/completions', model: 'gemma-4-31b' },
-    tts: { enabled: true, voice: 'vivian', speed: 0.9 },
+    llm: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
+    tts: { enabled: true, provider: 'elevenlabs', voice: 'FGY2WhTYpPnrIDTdsKH5', api_key: '', speed: 1.0 },
     persona: { custom_prompt: '' },
     plugins: { discord_bot: false, discord_token: '', telegram_bot: false, telegram_token: '', twitch_bot: false, twitch_token: '', twitch_channel: '', twitch_username: '', hermes_agent: true, deepcrawl_url: 'https://api.deepcrawl.dev', deepcrawl_key: '' },
     vision: { provider: 'transformers', model: 'openbmb/MiniCPM-V-4.6', grid_overlay: true },
@@ -216,7 +218,19 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
       const data = await loadSettingsFromBackend();
       setSettings((prev: any) => ({
         llm: { ...prev.llm, ...(data.llm || {}) },
-        tts: { ...prev.tts, ...(data.tts || {}) },
+        tts: {
+          ...prev.tts,
+          ...(data.tts || {}),
+          ...(data.voice
+            ? {
+                enabled: data.voice.enabled ?? prev.tts.enabled,
+                provider: data.voice.provider ?? prev.tts.provider,
+                voice: data.voice.voice_id ?? prev.tts.voice,
+                api_key: data.voice.api_key ?? prev.tts.api_key,
+                speed: data.voice.speed ?? prev.tts.speed,
+              }
+            : {}),
+        },
         persona: { ...prev.persona, ...(data.persona || {}) },
         plugins: { ...prev.plugins, ...(data.plugins || {}) },
         vision: { ...prev.vision, ...(data.vision || {}) },
@@ -707,21 +721,52 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                     <span className="text-[13px] font-medium text-[#f0ebe3]">Enable Aiko's Voice</span>
                   </label>
 
-                  <div className={!settings.tts.enabled ? 'opacity-40 pointer-events-none' : ''}>
+                  <div className={`flex flex-col gap-4 ${!settings.tts.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[12px] font-medium text-[#9a8f7e]">Voice Engine</label>
+                      <select
+                        id="voice-provider"
+                        className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-2 text-[13px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none"
+                        value={settings.tts.provider || 'elevenlabs'}
+                        onChange={e => setSettings({...settings, tts: {...settings.tts, provider: e.target.value}})}
+                        aria-label="Voice Engine"
+                      >
+                        <option value="elevenlabs">ElevenLabs (Flash v2.5 · Emotion-Modulated)</option>
+                        <option value="pocket">Pocket-TTS (Local)</option>
+                        <option value="disabled">Disabled</option>
+                      </select>
+                    </div>
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[12px] font-medium text-[#9a8f7e]">Voice Profile</label>
-                      <select 
+                      <select
                         id="voice-profile"
                         className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-2 text-[13px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none"
-                        value={settings.tts.voice}
+                        value={settings.tts.voice || 'FGY2WhTYpPnrIDTdsKH5'}
                         onChange={e => setSettings({...settings, tts: {...settings.tts, voice: e.target.value}})}
                         aria-label="Voice Profile"
                       >
-                        <option value="vivian">Vivian (Default)</option>
-                        <option value="fina">Fina</option>
-                        <option value="lucia">Lucia</option>
+                        <option value="FGY2WhTYpPnrIDTdsKH5">Laura — Expressive & Playful (ElevenLabs)</option>
+                        <option value="EXAVITQu4vr4xnSDxMaL">Sarah — Warm & Confident (ElevenLabs)</option>
+                        <option value="Xb7hH8MSUJpSbSDYk0k2">Alice — Clear Study Tutor (ElevenLabs)</option>
+                        <option value="alba">Alba (Pocket-TTS Local)</option>
                       </select>
                     </div>
+
+                    {(settings.tts.provider || 'elevenlabs') === 'elevenlabs' && (
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[12px] font-medium text-[#9a8f7e]">ElevenLabs API Key</label>
+                        <input
+                          type="password"
+                          className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-2 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
+                          value={settings.tts.api_key || ''}
+                          onChange={e => setSettings({...settings, tts: {...settings.tts, api_key: e.target.value}})}
+                          placeholder="sk_... (or set ELEVENLABS_API_KEY env var)"
+                          aria-label="ElevenLabs API Key"
+                        />
+                        <p className="text-[11px] text-[#5a5248]">Stored locally encrypted with DPAPI.</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 LlmProvider = Literal["ollama", "openai", "anthropic", "gemini", "openrouter", "custom"]
-VoiceProvider = Literal["pocket", "disabled"]
+VoiceProvider = Literal["elevenlabs", "pocket", "disabled"]
 VisionProvider = Literal["ollama", "cloud", "disabled"]
 LayoutMode = Literal["workspace", "pet"]
 
@@ -28,7 +28,8 @@ class VoiceSettings(BaseModel):
 
     enabled: bool = False
     provider: VoiceProvider = "pocket"
-    voice_id: str = Field(default="alba", min_length=1, max_length=64)
+    voice_id: str = Field(default="FGY2WhTYpPnrIDTdsKH5", min_length=1, max_length=64)
+    api_key: str = Field(default="", max_length=1024)
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
@@ -89,6 +90,7 @@ class VoiceSettingsPatch(BaseModel):
     enabled: bool | None = None
     provider: VoiceProvider | None = None
     voice_id: str | None = Field(default=None, min_length=1, max_length=64)
+    api_key: str | None = Field(default=None, max_length=1024)
     speed: float | None = Field(default=None, ge=0.5, le=2.0)
 
 

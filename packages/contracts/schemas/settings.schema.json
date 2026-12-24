@@ -29,8 +29,9 @@
       "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean" },
-        "provider": { "type": "string", "enum": ["pocket", "disabled"] },
+        "provider": { "type": "string", "enum": ["elevenlabs", "pocket", "disabled"] },
         "voice_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "api_key": { "type": "string", "maxLength": 1024 },
         "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0 }
       }
     },

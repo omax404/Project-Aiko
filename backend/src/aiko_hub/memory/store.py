@@ -16,14 +16,19 @@ MemoryCategory = Literal["fact", "preference", "episode", "instruction"]
 _WHITESPACE_RE = re.compile(r"\s+")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]{2,}")
 _FACT_PATTERNS: tuple[tuple[re.Pattern[str], MemoryCategory, float], ...] = (
-    (re.compile(r"(?i)\bmy name is\s+([A-Za-z0-9_\- ]{2,40})"), "fact", 0.9),
+    (re.compile(r"(?i)\b(?:my name is|call me)\s+([A-Za-z0-9_\- ]{2,40})"), "fact", 0.92),
     (
-        re.compile(r"(?i)\bi (?:really\s+)?(prefer|love|like|enjoy|hate)\s+([^.!?\n]{3,120})"),
+        re.compile(r"(?i)\bi (?:really\s+)?(prefer|love|like|enjoy|hate|dislike)\s+([^.!?\n]{3,120})"),
         "preference",
-        0.8,
+        0.82,
     ),
-    (re.compile(r"(?i)\bi (?:live|work|study)\s+(?:in|at|as)\s+([^.!?\n]{2,100})"), "fact", 0.75),
-    (re.compile(r"(?i)\bremember\s+that\s+([^.!?\n]{4,180})"), "instruction", 0.9),
+    (re.compile(r"(?i)\bmy favorite\s+([^.!?\n]{3,120})"), "preference", 0.85),
+    (
+        re.compile(r"(?i)\bi(?:'m|\s+am)?\s+(?:live|living|work|working|study|studying|building)\s+(?:in|at|as|on)\s+([^.!?\n]{2,100})"),
+        "fact",
+        0.80,
+    ),
+    (re.compile(r"(?i)\b(?:remember that|don't forget|always)\s+([^.!?\n]{4,180})"), "instruction", 0.92),
 )
 
 

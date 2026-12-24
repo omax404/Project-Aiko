@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { clsx } from 'clsx';
 import { useNeuralStore, resolveHubUrl, getAuthHeaders } from "../store/useNeuralStore";
+import { voiceAudioPlayer } from "../store/voiceAudioPlayer";
 import { GifPicker } from "./GifPicker";
 import { ModelPicker } from "./ModelPicker";
 import { AnimatePresence } from "framer-motion";
@@ -93,6 +94,8 @@ export function InputDock() {
       }
       return;
     }
+    // Instant barge-in: interrupt Aiko's voice playback the moment the user starts speaking
+    voiceAudioPlayer.interrupt();
     setVoiceError(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setVoiceError('Microphone recording is not supported in this browser.');
@@ -141,6 +144,7 @@ export function InputDock() {
 
   const handleSend = () => {
     if ((!text.trim() && pendingFiles.length === 0) || isThinking || isSendingRef.current) return;
+    voiceAudioPlayer.interrupt();
     isSendingRef.current = true;
     const sendContent = text.trim() || (pendingFiles.length > 0 ? "Look at what I attached for you, Aiko!" : "");
     const sendFiles = pendingFiles.map(f => f.url);
@@ -235,8 +239,12 @@ export function InputDock() {
               <GothicButton
                 icon="volume"
                 size="sm"
-                title={ttsEnabled ? "TTS Active" : "TTS Muted"}
-                onClick={() => setTtsEnabled(!ttsEnabled)}
+                title={ttsEnabled ? "Voice On (click to mute)" : "Voice Muted (click to unmute)"}
+                onClick={() => {
+                  const next = !ttsEnabled;
+                  setTtsEnabled(next);
+                  voiceAudioPlayer.setMuted(!next);
+                }}
                 active={ttsEnabled}
                 className={!ttsEnabled ? "opacity-40 grayscale" : ""}
               />

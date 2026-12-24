@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ from aiko_hub.voice.chunker import SentenceChunker
 from aiko_hub.voice.pipeline import VoicePipeline
 
 EmitEnvelope = Callable[[RealtimeEnvelope], Awaitable[None]]
+
+_REPLY_EMOTION_RE = re.compile(r"<emotion>\s*([a-zA-Z_-]{2,24})\s*</emotion>", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +175,9 @@ class BrainOrchestrator:
                         cancel_event=cancel_event,
                         start_seq=audio_seq,
                         mark_final=False,
+                        provider=runtime_settings.voice.provider,
+                        api_key=runtime_settings.voice.api_key,
+                        emotion=emotion_snap.dominant_emotion,
                     )
 
         if voice_enabled and (cancel_event is None or not cancel_event.is_set()):
@@ -186,26 +192,36 @@ class BrainOrchestrator:
                     cancel_event=cancel_event,
                     start_seq=audio_seq,
                     mark_final=True,
+                    provider=runtime_settings.voice.provider,
+                    api_key=runtime_settings.voice.api_key,
+                    emotion=emotion_snap.dominant_emotion,
                 )
             elif audio_seq > 0:
                 await _emit_audio(
                     AudioChunkPayload(
                         message_id=reply_msg_id,
                         seq=audio_seq,
-                        mime_type="audio/pcm;rate=24000;channels=1",
+                        mime_type="audio/mpeg"
+                        if runtime_settings.voice.provider == "elevenlabs"
+                        else "audio/pcm;rate=24000;channels=1",
                         data_b64="",
                         amplitude=0.0,
                         is_final=True,
                     )
                 )
 
-        assistant_text = "".join(accumulated_parts).strip() or "Ready."
+        raw_assistant = "".join(accumulated_parts).strip() or "Ready."
+        em_match = _REPLY_EMOTION_RE.search(raw_assistant)
+        final_emotion = (
+            em_match.group(1).strip().lower() if em_match else emotion_snap.dominant_emotion
+        )
+        assistant_text = _REPLY_EMOTION_RE.sub("", raw_assistant).strip() or "Ready."
         await self._messages.append_message(
             owner_sub=owner_sub,
             session_id=resolved_sid,
             role="assistant",
             content=assistant_text,
-            emotion=emotion_snap.dominant_emotion,
+            emotion=final_emotion,
             message_id=reply_msg_id,
         )
 
@@ -216,7 +232,7 @@ class BrainOrchestrator:
                     message_id=reply_msg_id,
                     role="assistant",
                     text=assistant_text,
-                    emotion=emotion_snap.dominant_emotion,
+                    emotion=final_emotion,
                 ),
                 session_id=resolved_sid,
             )

@@ -15,6 +15,7 @@ import {
 import { createAvatarSlice } from './slices/avatarSlice';
 import { createUiSettingsSlice } from './slices/uiSettingsSlice';
 import { amplitudeBus, buildV3Envelope } from './audioAmplitudeBus';
+import { voiceAudioPlayer } from './voiceAudioPlayer';
 
 export type { Message, Session, NeuralState } from './types';
 export { getHubUrl, resolveHubUrl, getAuthHeaders } from './hubClient';
@@ -400,10 +401,17 @@ async function connectSocket() {
 
           case 'audio_chunk': {
             const isFinal = Boolean(data.is_final);
-            amplitudeBus.push(isFinal ? 0 : Number(data.amplitude || 0));
-            const currentlyTalking = useNeuralStore.getState().isTalking;
-            if (currentlyTalking !== !isFinal) {
-              useNeuralStore.setState({ isTalking: !isFinal });
+            const dataB64 = typeof data.data_b64 === 'string' ? data.data_b64 : '';
+            const mimeType = typeof data.mime_type === 'string' ? data.mime_type : 'audio/mpeg';
+            if (dataB64) {
+              voiceAudioPlayer.setTalkingListener((talking) => {
+                if (useNeuralStore.getState().isTalking !== talking) {
+                  useNeuralStore.setState({ isTalking: talking });
+                }
+              });
+              voiceAudioPlayer.enqueue(dataB64, mimeType);
+            } else if (isFinal) {
+              amplitudeBus.push(0);
             }
             break;
           }
