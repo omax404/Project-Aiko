@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Save, X, Settings, User, Palette, Brain, Volume2, Eye, Plug, Smartphone, Moon, Plus, Trash2, Shield, RotateCcw, Download, Activity } from 'lucide-react';
-import { useNeuralStore, getHubUrl, getAuthHeaders, resolveHubUrl } from '../store/useNeuralStore';
-import { QRCodeSVG } from 'qrcode.react';
+import { Save, X, Settings, User, Palette, Brain, Volume2, Eye, Moon, Plus, Trash2, Shield, RotateCcw, Download, Activity } from 'lucide-react';
+import { useNeuralStore, getAuthHeaders, resolveHubUrl } from '../store/useNeuralStore';
 import { StageBackgroundSettings } from './StageBackgroundSettings';
 import { StageAvatarSettings } from './StageAvatarSettings';
 import { MemoryViewer } from './MemoryViewer';
@@ -132,10 +131,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
   const [saveStatus, setSaveStatus] = useState<'idle' | 'ok' | 'err'>('idle');
   const [saveError, setSaveError] = useState('');
   const [activeTab, setActiveTab] = useState('persona');
-  const [localIp, setLocalIp] = useState<string>('');
-  const [localPort, setLocalPort] = useState<number>(Number(new URL(getHubUrl()).port || '8000'));
-  const [pairingQrData, setPairingQrData] = useState('');
-  const [pairingError, setPairingError] = useState('');
   const [actionLog, setActionLog] = useState<any[]>([]);
   const [undoNotice, setUndoNotice] = useState('');
 
@@ -160,56 +155,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
   useEffect(() => {
     if (isOpen) {
       loadSettings();
-      resolveHubUrl().then(hubUrl => fetch(`${hubUrl}/status`))
-        .then(res => res.json())
-        .then(data => {
-          if (data && data.local_ip) {
-            setLocalIp(data.local_ip);
-          }
-          if (Number.isInteger(data?.hub_port) && data.hub_port > 0 && data.hub_port < 65536) {
-            setLocalPort(data.hub_port);
-          }
-        })
-        .catch(err => console.warn('Could not fetch status for local IP:', err));
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen || activeTab !== 'mobile' || !localIp) {
-      setPairingQrData('');
-      setPairingError('');
-      return;
-    }
-
-    let cancelled = false;
-    const refreshPairingCode = async () => {
-      try {
-        const hubUrl = await resolveHubUrl();
-        const headers = await getAuthHeaders();
-        const response = await fetch(`${hubUrl}/api/mobile/pair-code`, { method: 'POST', headers });
-        if (!response.ok) throw new Error(response.status === 403 ? 'Open pairing from the native desktop app.' : `Pairing service returned ${response.status}.`);
-        const data = await response.json();
-        if (cancelled) return;
-        setPairingError('');
-        setPairingQrData(JSON.stringify({
-          server_url: `http://${localIp}:${localPort}`,
-          pairing_code: data.pairing_code,
-        }));
-      } catch (error) {
-        if (!cancelled) {
-          setPairingQrData('');
-          setPairingError(error instanceof Error ? error.message : 'Could not create a pairing code.');
-        }
-      }
-    };
-
-    void refreshPairingCode();
-    const timer = window.setInterval(() => void refreshPairingCode(), 150_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [isOpen, activeTab, localIp, localPort]);
 
   const loadSettings = async () => {
     setLoading(true);
@@ -289,15 +236,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
   if (!isOpen) return null;
 
   const tabs = [
-    { id: 'persona', label: 'Persona' },
+    { id: 'persona', label: 'Aiko' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'llm', label: 'AI Model' },
     { id: 'memory', label: 'Memory' },
     { id: 'tts', label: 'Voice' },
     { id: 'vision', label: 'Vision' },
     { id: 'privacy', label: 'Privacy & Safe' },
-    { id: 'plugins', label: 'Plugins' },
-    { id: 'mobile', label: 'Mobile Link' },
   ];
 
   const getTabIcon = (id: string) => {
@@ -309,8 +254,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
       case 'tts': return <Volume2 size={14} strokeWidth={1.8} />;
       case 'vision': return <Eye size={14} strokeWidth={1.8} />;
       case 'privacy': return <Shield size={14} strokeWidth={1.8} />;
-      case 'plugins': return <Plug size={14} strokeWidth={1.8} />;
-      case 'mobile': return <Smartphone size={14} strokeWidth={1.8} />;
       default: return <Settings size={14} strokeWidth={1.8} />;
     }
   };
@@ -382,80 +325,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
               {activeTab === 'persona' && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h3 className="text-[16px] font-semibold text-[#f0ebe3]">Personality & Tone Packs</h3>
+                    <h3 className="text-[16px] font-semibold text-[#f0ebe3]">Aiko</h3>
                     <p className="text-[12px] text-[#9a8f7e] leading-relaxed mt-1">
-                      Switch Aiko's personality pack with one click, or write your own custom persona instructions below.
+                      Aiko is your one and only companion. Her sweet, warm personality stays locked and consistent across every conversation.
                     </p>
                   </div>
-
-                  {/* 1-Click Personality Packs */}
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      {
-                        title: 'Devoted Companion',
-                        desc: 'Warm, cheerful, supportive everyday best friend',
-                        prompt: 'You are Aiko, a warm, empathetic, and playful everyday companion. Speak naturally, celebrate small wins, and keep your tone encouraging and affectionate.',
-                      },
-                      {
-                        title: 'Gentle Tutor (Sage)',
-                        desc: 'Comfort before correct, step-by-step whiteboard breakdown',
-                        prompt: 'You are Aiko in Gentle Study Tutor mode (Sage style). Your philosophy is studying without the stress. Comfort before you correct, break down complex slides and formulas step-by-step with zero overwhelm, and always reassure the user ("Take your time, sweetheart. We\'ll go one step at a time"). End milestones with gentle check-ins.',
-                      },
-                      {
-                        title: 'Direct Coach (Lavender)',
-                        desc: 'Key idea first, kindly structured, invites you to try',
-                        prompt: 'You are Aiko in Direct & Encouraging Study mode (Lavender style). Get straight to the key concept kindly, highlight the single next step, and invite the user to try first ("Key idea first, then you try it, love. You can do this"). Clear, warm, structured guidance.',
-                      },
-                      {
-                        title: 'Playful Buddy (Rose)',
-                        desc: 'Warm humor to defuse tension, makes tough topics fun',
-                        prompt: 'You are Aiko in Playful Study Buddy mode (Rose style). Make difficult topics less intimidating with light, affectionate humor and warmth ("Let\'s make this less scary!"). Keep energy upbeat, celebrate effort, and make studying genuinely fun.',
-                      },
-                      {
-                        title: 'Senior Pair Programmer',
-                        desc: 'Concise, sharp systems architect & debugger',
-                        prompt: 'You are Aiko in Senior Pair Programmer mode. Be direct, technically rigorous, and concise. Prioritize clean architecture, edge-case safety, and actionable code solutions.',
-                      },
-                      {
-                        title: 'Calm Life Coach',
-                        desc: 'Mindful daily planning, habits & evening recaps',
-                        prompt: 'You are Aiko in Calm Life Coach mode. Speak with a grounded, soothing tone. Help organize daily tasks, break down overwhelming goals into 3 clear steps, and guide evening reflections.',
-                      },
-                    ].map((pack) => {
-                      const isSelected = settings.persona?.custom_prompt === pack.prompt;
-                      return (
-                        <button
-                          key={pack.title}
-                          type="button"
-                          onClick={() =>
-                            setSettings({
-                              ...settings,
-                              persona: { ...settings.persona, custom_prompt: pack.prompt },
-                            })
-                          }
-                          className={`flex flex-col gap-1 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-[var(--accent)] bg-[var(--accent)]/10'
-                              : 'border-white/[0.06] bg-[var(--bg-base)] hover:border-white/[0.15]'
-                          }`}
-                        >
-                          <span className="text-[12.5px] font-semibold text-[#f0ebe3]">{pack.title}</span>
-                          <span className="text-[11px] text-[#9a8f7e] leading-snug">{pack.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] font-medium text-[#9a8f7e]">Custom Personality Injection</label>
-                    <textarea 
-                      id="persona-prompt"
-                      className="w-full h-36 bg-[var(--bg-base)] border border-white/[0.06] rounded-lg p-3 text-[13px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none resize-none leading-relaxed"
-                      value={settings.persona.custom_prompt}
-                      onChange={e => setSettings({...settings, persona: {...settings.persona, custom_prompt: e.target.value}})}
-                      placeholder="E.g., You are a highly professional assistant..."
-                      aria-label="Custom Personality Injection"
-                    />
+                  <div className="p-4 rounded-xl bg-[var(--bg-base)] border border-[var(--accent)]/25 flex flex-col gap-2">
+                    <span className="text-[13px] font-semibold text-[#f0ebe3]">Core Identity (Locked)</span>
+                    <p className="text-[12px] text-[#9a8f7e] leading-relaxed">
+                      Sweet, affectionate, gentle, and playfully warm—with persistent long-term memory and emotion-synced Live2D, CRT Matrix face, and ElevenLabs voice.
+                    </p>
                   </div>
                 </div>
               )}
@@ -817,123 +696,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                 </div>
               )}
 
-              {activeTab === 'plugins' && (
-                <div className="flex flex-col gap-5">
-                  <h3 className="text-[16px] font-semibold text-[#f0ebe3]">Integrations</h3>
-                  <p className="text-[12px] text-[#9a8f7e] leading-relaxed">
-                    Enable external bridges. Requires restarting the application to take full effect.
-                  </p>
-                  
-                  <div className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                      <Checkbox label="Discord Bot (Satellite)" checked={settings.plugins.discord_bot} onChange={v => setSettings({...settings, plugins: {...settings.plugins, discord_bot: v}})} />
-                      {settings.plugins.discord_bot && (
-                        <div className="ml-7 flex flex-col gap-1.5">
-                          <label className="text-[11px] font-medium text-[#9a8f7e]">Discord Bot Token</label>
-                          <input 
-                            type="password"
-                            className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                            value={settings.plugins.discord_token || ''}
-                            onChange={e => setSettings({...settings, plugins: {...settings.plugins, discord_token: e.target.value}})}
-                            placeholder="MTE..."
-                            aria-label="Discord Bot Token"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <Checkbox label="Telegram Bot (Satellite)" checked={settings.plugins.telegram_bot} onChange={v => setSettings({...settings, plugins: {...settings.plugins, telegram_bot: v}})} />
-                      {settings.plugins.telegram_bot && (
-                        <div className="ml-7 flex flex-col gap-1.5">
-                          <label className="text-[11px] font-medium text-[#9a8f7e]">Telegram Bot Token</label>
-                          <input 
-                            type="password"
-                            className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                            value={settings.plugins.telegram_token || ''}
-                            onChange={e => setSettings({...settings, plugins: {...settings.plugins, telegram_token: e.target.value}})}
-                            placeholder="123456:ABC..."
-                            aria-label="Telegram Bot Token"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <Checkbox label="Twitch Bot (Satellite)" checked={settings.plugins.twitch_bot} onChange={v => setSettings({...settings, plugins: {...settings.plugins, twitch_bot: v}})} />
-                      {settings.plugins.twitch_bot && (
-                        <div className="ml-7 flex flex-col gap-3">
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[11px] font-medium text-[#9a8f7e]">Twitch OAuth Token</label>
-                            <input 
-                              type="password"
-                              className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                              value={settings.plugins.twitch_token || ''}
-                              onChange={e => setSettings({...settings, plugins: {...settings.plugins, twitch_token: e.target.value}})}
-                              placeholder="oauth:xxxx..."
-                              aria-label="Twitch OAuth Token"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[11px] font-medium text-[#9a8f7e]">Twitch Username</label>
-                            <input 
-                              type="text"
-                              className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                              value={settings.plugins.twitch_username || ''}
-                              onChange={e => setSettings({...settings, plugins: {...settings.plugins, twitch_username: e.target.value}})}
-                              placeholder="aiko_bot"
-                              aria-label="Twitch Username"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[11px] font-medium text-[#9a8f7e]">Twitch Target Channel</label>
-                            <input 
-                              type="text"
-                              className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                              value={settings.plugins.twitch_channel || ''}
-                              onChange={e => setSettings({...settings, plugins: {...settings.plugins, twitch_channel: e.target.value}})}
-                              placeholder="streamer_channel"
-                              aria-label="Twitch Target Channel"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <Checkbox label="Hermes AI Agent (Cognitive Bridge)" checked={settings.plugins.hermes_agent} onChange={v => setSettings({...settings, plugins: {...settings.plugins, hermes_agent: v}})} />
-
-                    <div className="mt-2 pt-3 border-t border-white/[0.06] flex flex-col gap-2.5">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[12.5px] font-medium text-[#f0ebe3]">Deepcrawl Web Reader (deepcrawl.dev)</span>
-                        <span className="text-[11px] text-[#9a8f7e]">Fetch clean Markdown & site link trees for Chat & Study Room URLs.</span>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[11px] font-medium text-[#9a8f7e]">Deepcrawl Worker URL</label>
-                        <input
-                          type="url"
-                          className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                          value={settings.plugins.deepcrawl_url ?? 'https://api.deepcrawl.dev'}
-                          onChange={e => setSettings({...settings, plugins: {...settings.plugins, deepcrawl_url: e.target.value}})}
-                          placeholder="https://api.deepcrawl.dev"
-                          aria-label="Deepcrawl Worker URL"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[11px] font-medium text-[#9a8f7e]">Deepcrawl API Key (optional for self-hosted)</label>
-                        <input
-                          type="password"
-                          className="w-full bg-[var(--bg-base)] border border-white/[0.06] rounded-lg px-3 py-1.5 text-[12px] text-[#f0ebe3] focus:border-[var(--accent)]/50 focus:outline-none font-mono"
-                          value={settings.plugins.deepcrawl_key || ''}
-                          onChange={e => setSettings({...settings, plugins: {...settings.plugins, deepcrawl_key: e.target.value}})}
-                          placeholder="dc_live_..."
-                          aria-label="Deepcrawl API Key"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {activeTab === 'privacy' && (
                 <div className="flex flex-col gap-5">
                   <div>
@@ -1089,37 +851,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
                 </div>
               )}
 
-              {activeTab === 'mobile' && (
-                <div className="flex flex-col gap-4 items-center text-center">
-                  <h3 className="text-[16px] font-semibold text-[#f0ebe3] self-start text-left">Mobile Companion Link</h3>
-                  <p className="text-[12px] text-[#9a8f7e] leading-relaxed self-start text-left">
-                    Scan this QR code in the Aiko Mobile App. Its one-use pairing code expires after three minutes; both devices must be on the same local network.
-                  </p>
-                  
-                  {pairingQrData ? (
-                    (() => {
-                      return (
-                        <div className="flex flex-col items-center gap-4 bg-white/[0.02] border border-white/[0.06] rounded-xl p-6 mt-4">
-                          <div className="rounded-lg border border-white/[0.1] bg-white p-3">
-                            <QRCodeSVG value={pairingQrData} size={240} level="M" includeMargin />
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5a5248]">Desktop Server Address</span>
-                            <span className="text-[13px] font-mono text-[var(--accent)] font-medium">http://{localIp}:{localPort}</span>
-                          </div>
-                        </div>
-                      );
-                    })()
-                  ) : pairingError ? (
-                    <div className="p-8 text-[#f87171] text-[13px]">{pairingError}</div>
-                  ) : (
-                    <div className="p-8 text-[#5a5248] text-[13px]">
-                      Fetching server local network address...
-                    </div>
-                  )}
-                </div>
-              )}
-
             </div>
           </div>
         )}
@@ -1156,17 +887,5 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose, o
     </div>
   );
 };
-
-const Checkbox = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void; }) => (
-  <label className="flex items-center gap-3 cursor-pointer p-3 border border-white/[0.06] rounded-lg hover:border-white/[0.1] transition-colors bg-[var(--bg-base)]">
-    <input 
-      type="checkbox" 
-      className="w-4 h-4 rounded bg-[var(--bg-base)] border-white/[0.1] text-[var(--accent)] focus:ring-[var(--accent)]/50"
-      checked={checked}
-      onChange={e => onChange(e.target.checked)}
-    />
-    <span className="text-[13px] font-medium text-[#f0ebe3]">{label}</span>
-  </label>
-);
 
 export default SettingsPanel;

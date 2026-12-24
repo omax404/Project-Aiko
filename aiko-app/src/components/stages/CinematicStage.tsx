@@ -434,8 +434,8 @@ export function CinematicStage({ onOpenSettings }: CinematicStageProps) {
                       'Give me a short evening recap of what we worked on today and help me plan my top 3 priorities for tomorrow.',
                   },
                   {
-                    badge: 'Customize',
-                    title: 'Background & persona',
+                    badge: 'Settings',
+                    title: 'Appearance & voice',
                     action: () => onOpenSettings?.(),
                   },
                 ].map((chip) => (
